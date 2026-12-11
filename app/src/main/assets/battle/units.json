@@ -942,10 +942,10 @@
       "id": "reaper",
       "name": "저승사자",
       "targets": 1,
-      "hp": 1200,
+      "hp": 800,
       "damage": [
-        60,
-        90
+        40,
+        60
       ],
       "speed": 40,
       "stopReach": 45,

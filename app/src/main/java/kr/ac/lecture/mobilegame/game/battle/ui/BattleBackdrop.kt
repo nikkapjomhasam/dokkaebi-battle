@@ -69,50 +69,64 @@ class BattleBackdrop(activity: Activity, private val surface: SurfaceView, priva
         view.setImageDrawable(null)
     }
 
-    /** 가로·세로로 상자 흐리기를 여러 번 합니다. */
-    private fun blur(source: Bitmap): Bitmap {
-        val w = source.width
-        val h = source.height
-        val pixels = IntArray(w * h)
-        source.getPixels(pixels, 0, w, 0, 0, w, h)
-        val buffer = IntArray(w * h)
-        repeat(PASSES) {
-            boxBlur(pixels, buffer, w, h, horizontal = true)
-            boxBlur(buffer, pixels, w, h, horizontal = false)
-        }
-        source.setPixels(pixels, 0, w, 0, 0, w, h)
-        return source
-    }
-
-    private fun boxBlur(src: IntArray, dst: IntArray, w: Int, h: Int, horizontal: Boolean) {
-        val lines = if (horizontal) h else w
-        val length = if (horizontal) w else h
-        for (line in 0 until lines) {
-            var r = 0
-            var g = 0
-            var b = 0
-            fun at(i: Int): Int {
-                val p = i.coerceIn(0, length - 1)
-                return if (horizontal) src[line * w + p] else src[p * w + line]
-            }
-            for (i in -RADIUS..RADIUS) {
-                val c = at(i)
-                r += Color.red(c); g += Color.green(c); b += Color.blue(c)
-            }
-            val size = RADIUS * 2 + 1
-            for (i in 0 until length) {
-                val index = if (horizontal) line * w + i else i * w + line
-                dst[index] = Color.rgb(r / size, g / size, b / size)
-                val out = at(i - RADIUS)
-                val add = at(i + RADIUS + 1)
-                r += Color.red(add) - Color.red(out)
-                g += Color.green(add) - Color.green(out)
-                b += Color.blue(add) - Color.blue(out)
-            }
-        }
-    }
-
     companion object {
+        /** 가로·세로로 상자 흐리기를 여러 번 합니다. */
+        private fun blur(source: Bitmap): Bitmap {
+            val w = source.width
+            val h = source.height
+            val pixels = IntArray(w * h)
+            source.getPixels(pixels, 0, w, 0, 0, w, h)
+            val buffer = IntArray(w * h)
+            repeat(PASSES) {
+                boxBlur(pixels, buffer, w, h, horizontal = true)
+                boxBlur(buffer, pixels, w, h, horizontal = false)
+            }
+            source.setPixels(pixels, 0, w, 0, 0, w, h)
+            return source
+        }
+
+        private fun boxBlur(src: IntArray, dst: IntArray, w: Int, h: Int, horizontal: Boolean) {
+            val lines = if (horizontal) h else w
+            val length = if (horizontal) w else h
+            for (line in 0 until lines) {
+                var r = 0
+                var g = 0
+                var b = 0
+                fun at(i: Int): Int {
+                    val p = i.coerceIn(0, length - 1)
+                    return if (horizontal) src[line * w + p] else src[p * w + line]
+                }
+                for (i in -RADIUS..RADIUS) {
+                    val c = at(i)
+                    r += Color.red(c); g += Color.green(c); b += Color.blue(c)
+                }
+                val size = RADIUS * 2 + 1
+                for (i in 0 until length) {
+                    val index = if (horizontal) line * w + i else i * w + line
+                    dst[index] = Color.rgb(r / size, g / size, b / size)
+                    val out = at(i - RADIUS)
+                    val add = at(i + RADIUS + 1)
+                    r += Color.red(add) - Color.red(out)
+                    g += Color.green(add) - Color.green(out)
+                    b += Color.blue(add) - Color.blue(out)
+                }
+            }
+        }
+
+        /** 화면(view)을 작게 그려 흐리게 만든 그림. 그릴 수 없으면 null */
+        fun blurred(view: View): Bitmap? {
+            if (view.width <= 0 || view.height <= 0) return null
+            val bitmap = Bitmap.createBitmap((view.width / SCALE).coerceAtLeast(1), (view.height / SCALE).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.scale(bitmap.width.toFloat() / view.width, bitmap.height.toFloat() / view.height)
+            return try {
+                view.draw(canvas)
+                blur(bitmap)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+
         private const val SCALE = 6
         private const val RADIUS = 3
         private const val PASSES = 2

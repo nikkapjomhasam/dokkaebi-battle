@@ -3,8 +3,10 @@ package kr.ac.lecture.mobilegame.game.battle.ui.hub
 import kr.ac.lecture.mobilegame.ScreenSetup
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -21,6 +23,7 @@ import kr.ac.lecture.mobilegame.game.battle.rules.PlayerProgress
 import kr.ac.lecture.mobilegame.game.battle.rules.ProgressRules
 import kr.ac.lecture.mobilegame.game.battle.rules.ProgressStore
 import kr.ac.lecture.mobilegame.game.battle.ui.BattleActivity
+import kr.ac.lecture.mobilegame.game.battle.ui.BattleBackdrop
 import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
 
 /** 화면이 진행 상황을 읽고 바꿀 때 쓰는 창구입니다. */
@@ -35,6 +38,8 @@ interface HubHost {
     fun startStage(stageId: String)
     /** 출격 화면에서 편성을 바꾸러 갈 때 씁니다. 편성 화면에서 뒤로 가면 출격 화면으로 돌아옵니다. */
     fun openLineup()
+    /** 화면 전체를 흐리게 덮고 가운데에 창을 띄웁니다. 창 밖을 누르거나 뒤로 가면 닫힙니다. build가 받는 함수를 부르면 닫힙니다. */
+    fun openPopup(build: (close: () -> Unit) -> View)
 }
 
 /** 홈에서 들어가는 화면 하나. 진행 상황이 바뀔 때마다 [build]로 내용을 새로 만듭니다. */
@@ -75,6 +80,7 @@ class HubActivity : Activity(), HubHost {
     private var shownTab: HubTab? = null
     private var topSlot: FrameLayout? = null
     private var bodySlot: FrameLayout? = null
+    private var popup: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -123,6 +129,27 @@ class HubActivity : Activity(), HubHost {
         show(lineupTab)
     }
 
+    override fun openPopup(build: (close: () -> Unit) -> View) {
+        closePopup()
+        val content = findViewById<FrameLayout>(android.R.id.content)
+        val cover = FrameLayout(this).apply {
+            isClickable = true
+            setOnClickListener { closePopup() }
+        }
+        BattleBackdrop.blurred(root)?.let {
+            cover.addView(ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY; setImageBitmap(it) }, FrameLayout.LayoutParams(-1, -1))
+        }
+        cover.addView(View(this).apply { setBackgroundColor(Color.argb(110, 0, 0, 0)) }, FrameLayout.LayoutParams(-1, -1))
+        cover.addView(build(::closePopup).apply { isClickable = true }, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        popup = cover
+        content.addView(cover, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun closePopup() {
+        popup?.let { findViewById<FrameLayout>(android.R.id.content).removeView(it) }
+        popup = null
+    }
+
     private fun show(tab: HubTab?) {
         current = tab
         refresh()
@@ -130,6 +157,7 @@ class HubActivity : Activity(), HubHost {
 
     private fun onBack() {
         when {
+            popup != null -> closePopup()
             current == null -> finish()
             current === lineupTab && returnTo != null -> show(returnTo).also { returnTo = null }
             else -> show(null)

@@ -17,14 +17,13 @@ import kotlin.random.Random
 /**
  * 메밀묵 뽑기. 스크롤 없이 한 화면에 다 보입니다.
  * 배경은 가마솥 배너 그림, 위쪽에 이번 뽑기 이름, 가운데에 나올 수 있는 도깨비 얼굴 줄(가진 건 「보유」 표시),
- * 아래에 큰 「1번 뽑기」「10번 뽑기」 버튼과 「확률 보기」. 확률표는 누르면 종이 창으로 뜹니다.
+ * 아래에 큰 「1번 뽑기」「10번 뽑기」 버튼과 「확률 보기」. 확률표는 누르면 화면 가운데 종이 창으로 뜹니다.
  * 뽑으면 [GachaShow] 연출로 결과를 보여 줍니다. 이미 가진 도깨비는 경험치로 바뀝니다.
  */
 class GachaTab(private val random: Random = Random.Default) : HubTab {
     override val title = R.string.hub_tab_gacha
     override val icon = "icon_tab_gacha"
     override val scrolls = false
-    private var showRates = false
 
     override fun build(host: HubHost): View {
         val context = host.activity
@@ -59,8 +58,7 @@ class GachaTab(private val random: Random = Random.Default) : HubTab {
         val buttons = BattleUi.row(context, Gravity.CENTER)
         buttons.addView(
             BattleUi.button(context, context.getString(R.string.hub_gacha_show_rates), Color.argb(220, 70, 60, 80), 14f) {
-                showRates = true
-                host.commit(host.progress)
+                host.openPopup { close -> ratesPopup(host, close) }
             },
             BattleUi.wrap().apply { rightMargin = context.dp(16) },
         )
@@ -83,7 +81,6 @@ class GachaTab(private val random: Random = Random.Default) : HubTab {
         bottom.addView(buttons, BattleUi.wrap().apply { topMargin = context.dp(10) })
         screen.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
 
-        if (showRates) screen.addView(ratesPopup(host), FrameLayout.LayoutParams(-1, -1))
         return screen
     }
 
@@ -108,20 +105,13 @@ class GachaTab(private val random: Random = Random.Default) : HubTab {
         }
     }
 
-    /** 확률 보기 창: 등급별 확률·나오는 도깨비·중복 보상. 창 밖이나 닫기를 누르면 닫힙니다. */
-    private fun ratesPopup(host: HubHost): View {
+    /** 확률 보기 창: 등급별 확률·나오는 도깨비·중복 보상 */
+    private fun ratesPopup(host: HubHost, close: () -> Unit): View {
         val context = host.activity
         val gacha = host.data.rules.gacha
-        val close = { showRates = false; host.commit(host.progress) }
-        val dim = FrameLayout(context).apply {
-            setBackgroundColor(Color.argb(170, 0, 0, 0))
-            isClickable = true
-            setOnClickListener { close() }
-        }
         val paper = BattleUi.column(context).apply {
             setPadding(context.dp(70), context.dp(34), context.dp(70), context.dp(28))
             setBackgroundResource(BattleRepository.drawableId(context, "panel_paper"))
-            isClickable = true
         }
         // 제목은 가운데에 두어 종이 귀퉁이 구름무늬와 겹치지 않게 합니다.
         paper.addView(BattleUi.label(context, 20f, BattleUi.RED, bold = true, context.getString(R.string.hub_gacha_rates)), BattleUi.wrap().apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -132,8 +122,7 @@ class GachaTab(private val random: Random = Random.Default) : HubTab {
             paper.addView(BattleUi.label(context, 13f, BattleUi.INK, text = context.getString(R.string.hub_gacha_pool_line, names, gacha.duplicateXp[grade] ?: 0)), BattleUi.wrap())
         }
         paper.addView(BattleUi.button(context, context.getString(R.string.hub_gacha_close), BattleUi.RED, 15f) { close() }, BattleUi.wrap().apply { topMargin = context.dp(12); gravity = Gravity.CENTER_HORIZONTAL })
-        dim.addView(paper, FrameLayout.LayoutParams(context.dp(620), -2, Gravity.CENTER))
-        return dim
+        return FrameLayout(context).apply { addView(paper, FrameLayout.LayoutParams(context.dp(620), -2)) }
     }
 
     companion object {
