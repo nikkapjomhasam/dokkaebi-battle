@@ -14,8 +14,11 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.window.OnBackInvokedDispatcher
 import kr.ac.lecture.mobilegame.R
 import kr.ac.lecture.mobilegame.dp
@@ -174,7 +177,7 @@ class BattleActivity : Activity(), BattleHudActions {
             nextStageId()?.let { id -> Action(getString(R.string.battle_next_stage)) { openStage(id) } },
             Action(getString(R.string.battle_to_hub), BattlePanel.SECONDARY) { finish() },
         )
-        showPanel(getString(R.string.battle_victory), rewardText(reward), actions, image = "result_victory")
+        showPanel(getString(R.string.battle_victory), rewardText(reward), actions, image = "result_victory", extra = newUnitCards(reward))
     }
 
     private fun onDefeat() = showPanel(
@@ -203,8 +206,31 @@ class BattleActivity : Activity(), BattleHudActions {
     private fun rewardText(reward: VictoryReward): String = buildList {
         add(getString(R.string.reward_xp, reward.xp))
         if (reward.buckwheat > 0) add(getString(R.string.reward_buckwheat, reward.buckwheat))
-        reward.newUnits.forEach { add(getString(R.string.reward_new_unit, it.forms.first().name)) }
     }.joinToString("\n")
+
+    /** 이번 승리로 합류한 도깨비를 그림과 이름으로 보여 주는 칸. 없으면 null */
+    private fun newUnitCards(reward: VictoryReward): View? {
+        if (reward.newUnits.isEmpty()) return null
+        val cards = BattleUi.column(this)
+        reward.newUnits.forEach { ally ->
+            val form = ally.forms.first()
+            val card = BattleUi.row(this).apply {
+                setPadding(dp(10), dp(8), dp(18), dp(8))
+                background = BattleUi.rounded(context, Color.argb(235, 255, 250, 236), 12, BattleUi.GOLD, 3)
+            }
+            card.addView(BattleUi.unitImage(this, form.look.image), LinearLayout.LayoutParams(dp(64), dp(64)).apply { rightMargin = dp(12) })
+            val text = BattleUi.column(this)
+            text.addView(BattleUi.label(this, 13f, BattleUi.RED, bold = true, getString(R.string.reward_new_unit)), BattleUi.wrap())
+            text.addView(BattleUi.label(this, 20f, BattleUi.INK, bold = true, form.name), BattleUi.wrap())
+            card.addView(text, BattleUi.wrap())
+            card.scaleX = 0.6f
+            card.scaleY = 0.6f
+            card.alpha = 0f
+            card.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(350).setDuration(380).setInterpolator(OvershootInterpolator(2.2f)).start()
+            cards.addView(card, BattleUi.wrap().apply { topMargin = dp(4); gravity = Gravity.CENTER_HORIZONTAL })
+        }
+        return cards
+    }
 
     private fun nextStageId(): String? {
         val index = data.stages.indexOfFirst { it.id == stageId }
@@ -217,8 +243,8 @@ class BattleActivity : Activity(), BattleHudActions {
     }
 
     /** 뒤 화면을 흐리게 깐 다음 가운데 창을 띄웁니다. */
-    private fun showPanel(title: String, body: String?, actions: List<Action>, image: String? = null) {
-        backdrop.show { panel.show(title, body, actions, image) }
+    private fun showPanel(title: String, body: String?, actions: List<Action>, image: String? = null, extra: View? = null) {
+        backdrop.show { panel.show(title, body, actions, image, extra) }
     }
 
     private fun hidePanel() {

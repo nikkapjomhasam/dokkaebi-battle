@@ -126,13 +126,14 @@ class ProgressRulesTest {
     }
 
     @Test
-    fun oldSaveWithoutLineupGetsFilledAndNewUnitsJoin() {
+    fun oldSaveWithoutLineupGetsFilledAndNewUnitsStayOut() {
         val all = data.allies.map { it.id }
         val old = PlayerProgress.fromJson(rules.newProgress().copy(units = all.associateWith { OwnedUnit() }, lineup = emptyList()).toJson())
         assertEquals(all.take(data.rules.lineupSize), rules.normalize(old).lineup)
 
         val (cleared, _) = rules.applyVictory(rules.newProgress(), "1-1")
-        assertEquals("빈칸이 있으면 새로 합류한 도깨비가 편성에 들어갑니다", listOf("kkoma", "sotlid"), cleared.lineup)
+        assertEquals("새로 합류한 도깨비는 편성에 자동으로 들어가지 않습니다", listOf("kkoma"), cleared.lineup)
+        assertEquals(true, "sotlid" in cleared.units)
         assertEquals(cleared.lineup, PlayerProgress.fromJson(cleared.toJson()).lineup)
     }
 

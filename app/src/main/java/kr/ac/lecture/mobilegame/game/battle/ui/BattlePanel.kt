@@ -24,8 +24,8 @@ class BattlePanel(private val context: Context) {
         isClickable = true
     }
 
-    /** image는 res/drawable-nodpi 그림 이름(승리·패배 그림)입니다. */
-    fun show(title: String, body: String?, actions: List<Action>, image: String? = null) {
+    /** image는 res/drawable-nodpi 그림 이름(승리·패배 그림)입니다. extra는 설명과 버튼 사이에 넣는 칸(새로 얻은 도깨비 등)입니다. */
+    fun show(title: String, body: String?, actions: List<Action>, image: String? = null, extra: View? = null) {
         view.removeAllViews()
         image?.let { view.addView(BattleUi.namedImage(context, it), LinearLayout.LayoutParams(context.dp(200), context.dp(96))) }
         // 그림·설명이 없는 창(일시정지)은 한지 판이 남지 않게 제목과 버튼을 크게 씁니다.
@@ -37,6 +37,7 @@ class BattlePanel(private val context: Context) {
                 BattleUi.wrap().apply { topMargin = context.dp(8) },
             )
         }
+        extra?.let { view.addView(it, BattleUi.wrap().apply { topMargin = context.dp(10) }) }
         val row = BattleUi.row(context, Gravity.CENTER)
         actions.forEach { action ->
             val button = BattleUi.button(context, action.text, action.color, if (compact) 18f else 15f, action.onClick)

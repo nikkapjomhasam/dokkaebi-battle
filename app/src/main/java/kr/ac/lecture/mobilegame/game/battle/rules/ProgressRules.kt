@@ -92,13 +92,6 @@ class ProgressRules(val data: BattleData) {
         return if (lineup == progress.lineup) progress else progress.copy(lineup = lineup)
     }
 
-    /** 편성에 빈칸이 있으면 새로 얻은 도깨비를 맨 뒤에 넣습니다. */
-    private fun withJoined(progress: PlayerProgress, ids: List<String>): PlayerProgress {
-        val room = rules.lineupSize - progress.lineup.size
-        val joined = ids.filter { it !in progress.lineup }.take(room.coerceAtLeast(0))
-        return if (joined.isEmpty()) progress else progress.copy(lineup = progress.lineup + joined)
-    }
-
     /**
      * 편성에 있으면 빼고, 없으면 맨 뒤에 넣습니다.
      * 가진 적 없는 도깨비, 칸이 꽉 찼을 때 넣기, 마지막 한 명 빼기는 할 수 없어 null입니다.
@@ -120,14 +113,11 @@ class ProgressRules(val data: BattleData) {
         val first = stageId !in progress.cleared
         val newUnits = if (first) data.allies.filter { it.unlock == stageId && it.id !in progress.units } else emptyList()
         val buckwheat = if (first) stage.buckwheat else 0
-        val next = withJoined(
-            progress.copy(
-                xp = progress.xp + stage.xp,
-                buckwheat = progress.buckwheat + buckwheat,
-                cleared = progress.cleared + stageId,
-                units = progress.units + newUnits.associate { it.id to OwnedUnit() },
-            ),
-            newUnits.map { it.id },
+        val next = progress.copy(
+            xp = progress.xp + stage.xp,
+            buckwheat = progress.buckwheat + buckwheat,
+            cleared = progress.cleared + stageId,
+            units = progress.units + newUnits.associate { it.id to OwnedUnit() },
         )
         return next to VictoryReward(stage.xp, buckwheat, first, newUnits)
     }
@@ -237,13 +227,10 @@ class ProgressRules(val data: BattleData) {
         val grade = rates.entries.firstOrNull { pick -= it.value; pick < 0f }?.key ?: rates.keys.last()
         val unit = gachaPool().filter { it.grade == grade }.random(random)
         val duplicateXp = if (unit.id in progress.units) rules.gacha.duplicateXp[grade] ?: 0 else 0
-        val next = withJoined(
-            progress.copy(
-                buckwheat = progress.buckwheat - cost,
-                xp = progress.xp + duplicateXp,
-                units = if (duplicateXp > 0) progress.units else progress.units + (unit.id to OwnedUnit()),
-            ),
-            if (duplicateXp > 0) emptyList() else listOf(unit.id),
+        val next = progress.copy(
+            buckwheat = progress.buckwheat - cost,
+            xp = progress.xp + duplicateXp,
+            units = if (duplicateXp > 0) progress.units else progress.units + (unit.id to OwnedUnit()),
         )
         return next to GachaResult(unit, duplicateXp)
     }

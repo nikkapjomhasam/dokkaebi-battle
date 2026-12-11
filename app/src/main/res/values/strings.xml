@@ -21,7 +21,7 @@
     <string name="battle_to_hub">마을로</string>
     <string name="reward_xp">경험치 +%1$d</string>
     <string name="reward_buckwheat">메밀묵 +%1$d (첫 클리어)</string>
-    <string name="reward_new_unit">새 도깨비 합류: %1$s</string>
+    <string name="reward_new_unit">새 도깨비 합류!</string>
     <string name="hub_xp">경험치 %1$d</string>
     <string name="hub_buckwheat">메밀묵 %1$d</string>
     <string name="hub_tab_stage">스테이지</string>
