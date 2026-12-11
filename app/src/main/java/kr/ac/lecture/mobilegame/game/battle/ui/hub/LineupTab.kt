@@ -26,6 +26,8 @@ class LineupTab : HubTab {
     /** 지금 끄는 카드가 편성 칸에서 나온 것이면 true. 목록에 놓았을 때 편성에서 뺄지 정합니다. */
     private var draggingFromSlot = false
 
+    override fun onOpen() = filter.reset()
+
     override fun build(host: HubHost): View {
         val context = host.activity
         val size = host.data.rules.lineupSize

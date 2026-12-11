@@ -15,6 +15,8 @@ class UnitTab : HubTab {
     override val icon = "icon_tab_units"
     private val filter = UnitFilter()
 
+    override fun onOpen() = filter.reset()
+
     /** 목록 위에 놓을 등급 필터·정렬 줄 */
     fun filterBar(host: HubHost): View = filter.bar(host)
 

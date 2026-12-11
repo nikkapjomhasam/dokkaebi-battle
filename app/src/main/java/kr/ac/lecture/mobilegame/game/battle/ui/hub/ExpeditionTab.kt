@@ -29,6 +29,8 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
     private var poolScrollY = 0
     private val filter = UnitFilter { poolScrollY = 0 }
 
+    override fun onOpen() = filter.reset()
+
     override fun hasNews(host: HubHost) = host.rules.expeditionReady(host.progress, System.currentTimeMillis())
 
     override fun build(host: HubHost): View {

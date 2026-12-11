@@ -14,6 +14,8 @@ class UpgradeTab : HubTab {
     private val sections = listOf(R.string.hub_upgrade_units to UnitTab(), R.string.hub_upgrade_base to BaseTab())
     private var selected = 0
 
+    override fun onOpen() = sections.forEach { it.second.onOpen() }
+
     override fun build(host: HubHost): View {
         val context = host.activity
         val column = BattleUi.column(context)

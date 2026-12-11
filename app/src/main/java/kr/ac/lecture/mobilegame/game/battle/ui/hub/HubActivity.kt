@@ -51,6 +51,8 @@ interface HubTab {
     val scrolls: Boolean get() = true
     /** 받을 보상이 있으면 true. 홈 버튼에 빨간 점을 붙입니다. */
     fun hasNews(host: HubHost): Boolean = false
+    /** 다른 화면에 있다가 이 화면으로 들어올 때 불립니다. */
+    fun onOpen() = Unit
     fun build(host: HubHost): View
 }
 
@@ -158,6 +160,7 @@ class HubActivity : Activity(), HubHost {
     }
 
     private fun show(tab: HubTab?) {
+        if (tab !== current) tab?.onOpen()
         current = tab
         refresh()
     }

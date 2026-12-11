@@ -16,6 +16,7 @@ import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
 /**
  * 도깨비 목록의 등급 필터와 정렬. 화면마다 하나씩 두고, 고른 값은 화면을 다시 그려도 남습니다.
  * 가진 도깨비가 늘 앞에 오고, 그 안에서 고른 기준으로 줄을 세웁니다. 기준이 같으면 units.json 순서입니다.
+ * 한번 세운 줄은 [reset]을 부르거나 필터·정렬·보유 도깨비가 바뀔 때까지 그대로 둡니다. 강화로 레벨이 바뀌어도 누르던 줄이 자리를 옮기지 않습니다.
  * 값이 바뀌면 onChange를 부른 뒤 화면을 다시 그립니다.
  */
 internal class UnitFilter(private val onChange: () -> Unit = {}) {
@@ -24,17 +25,32 @@ internal class UnitFilter(private val onChange: () -> Unit = {}) {
     /** null이면 모든 등급 */
     private var grade: Grade? = null
     private var sort = Sort.GRADE
+    /** 지금 보여 주는 순서(id)와 그때 가진 도깨비. null이면 다음에 새로 줄을 세웁니다. */
+    private var order: List<String>? = null
+    private var ownedThen: Set<String> = emptySet()
+
+    /** 다음에 그릴 때 줄을 새로 세웁니다. */
+    fun reset() {
+        order = null
+    }
 
     fun apply(host: HubHost, allies: List<AllyDef>): List<AllyDef> {
         fun level(ally: AllyDef) = host.progress.units[ally.id]?.level ?: 0
         fun cost(ally: AllyDef) = host.rules.battleStats(ally, host.progress.units[ally.id] ?: OwnedUnit()).cost
-        val order = when (sort) {
+        val owned = host.progress.units.keys.toSet()
+        val listed = allies.filter { grade == null || it.grade == grade }
+        order?.takeIf { owned == ownedThen && it.toSet() == listed.map(AllyDef::id).toSet() }?.let { kept ->
+            return listed.sortedBy { kept.indexOf(it.id) }
+        }
+        val by = when (sort) {
             Sort.GRADE -> compareByDescending<AllyDef> { it.grade.ordinal }.thenByDescending(::level)
             Sort.LEVEL -> compareByDescending<AllyDef>(::level).thenByDescending { it.grade.ordinal }
             Sort.COST -> compareBy<AllyDef>(::cost)
         }
-        return allies.filter { grade == null || it.grade == grade }
-            .sortedWith(compareByDescending<AllyDef> { it.id in host.progress.units }.then(order))
+        return listed.sortedWith(compareByDescending<AllyDef> { it.id in owned }.then(by)).also { sorted ->
+            order = sorted.map(AllyDef::id)
+            ownedThen = owned
+        }
     }
 
     /** 등급 칩 줄: 전체 + 등급마다 하나. 고른 칩은 등급 색으로 칠합니다. */
@@ -76,6 +92,7 @@ internal class UnitFilter(private val onChange: () -> Unit = {}) {
             setOnClickListener {
                 GameAudio.play(Sfx.TAP)
                 change()
+                reset()
                 onChange()
                 host.commit(host.progress)
             }
