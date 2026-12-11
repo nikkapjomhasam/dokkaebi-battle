@@ -37,6 +37,7 @@ import kr.ac.lecture.mobilegame.game.battle.rules.ProgressRules
 import kr.ac.lecture.mobilegame.game.battle.rules.ProgressStore
 import kr.ac.lecture.mobilegame.game.battle.rules.VictoryReward
 import kr.ac.lecture.mobilegame.game.battle.ui.BattlePanel.Action
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -68,6 +69,8 @@ class BattleActivity : Activity(), BattleHudActions {
     private var waitingRestart = false
     // GL 스레드가 보낸 최신 값만 남겨, UI 스레드에 일이 쌓이지 않게 합니다.
     private val pendingUi = AtomicReference<BattleUiSnapshot?>(null)
+    /** 이번 판에서 쓰러뜨린 적 수(미션 기록용) */
+    private val kills = AtomicInteger(0)
     private val applyUi = Runnable { pendingUi.getAndSet(null)?.let(::showStatus) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +95,7 @@ class BattleActivity : Activity(), BattleHudActions {
             sprites.preload(setup.stage.zoneId, looks.map { it.motion.id }.distinct())
             if (setup.deck.any { it.id in UnitEffects.UNIT_IDS }) sprites.preloadEffects()
             val battlePainter = BattlePainter(sprites).also { painter = it }
-            BattleScene(battle, battlePainter, isPaused = { paused }, onEvent = ::playSound) { snapshot ->
+            BattleScene(battle, battlePainter, isPaused = { paused }, onEvent = ::onBattleEvent) { snapshot ->
                 if (pendingUi.getAndSet(snapshot) == null) runOnUiThread(applyUi)
             }
         }
@@ -139,6 +142,12 @@ class BattleActivity : Activity(), BattleHudActions {
     }
 
     /** GL 스레드에서 불립니다. GameAudio는 어느 스레드에서 불러도 됩니다. */
+    /** GL 스레드에서 불립니다. 쓰러뜨린 적 수를 세고 소리를 냅니다. */
+    private fun onBattleEvent(event: BattleEvent) {
+        if (event == BattleEvent.ENEMY_DOWN) kills.incrementAndGet()
+        playSound(event)
+    }
+
     private fun playSound(event: BattleEvent) = GameAudio.play(
         when (event) {
             BattleEvent.SUMMON -> Sfx.SUMMON
@@ -170,7 +179,7 @@ class BattleActivity : Activity(), BattleHudActions {
     }
 
     private fun onVictory() {
-        val (next, reward) = rules.applyVictory(progress, stageId)
+        val (next, reward) = rules.applyVictory(progress, stageId, kills.getAndSet(0))
         progress = next
         store.save(next)
         val actions = listOfNotNull(
@@ -180,7 +189,13 @@ class BattleActivity : Activity(), BattleHudActions {
         showPanel(getString(R.string.battle_victory), rewardText(reward), actions, image = "result_victory", extra = newUnitCards(reward))
     }
 
-    private fun onDefeat() = showPanel(
+    private fun onDefeat() {
+        progress = rules.addKills(progress, kills.getAndSet(0))
+        store.save(progress)
+        showDefeat()
+    }
+
+    private fun showDefeat() = showPanel(
         getString(R.string.battle_defeat),
         getString(R.string.battle_defeat_hint),
         listOf(
@@ -261,6 +276,7 @@ class BattleActivity : Activity(), BattleHudActions {
         hidePanel()
         resultShown = false
         waitingRestart = true
+        kills.set(0)
         gameView.runOnGameThread { battle.restart() }
         paused = false
         GameAudio.music(Music.BATTLE)

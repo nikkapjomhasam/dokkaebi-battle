@@ -79,6 +79,7 @@ object BattleDataParser {
         val level = json.getJSONObject("unitLevel")
         val gacha = json.getJSONObject("gacha")
         val difficulty = json.getJSONObject("difficulty")
+        val expedition = json.getJSONObject("expedition")
         return Rules(
             allyBaseHp = json.getInt("allyBaseHp"),
             lineupSize = json.optInt("lineupSize", 10).coerceAtLeast(1),
@@ -103,6 +104,22 @@ object BattleDataParser {
                 cost = gacha.getInt("cost"),
                 rates = gacha.getJSONObject("rates").gradeMap { getDouble(it).toFloat() },
                 duplicateXp = gacha.getJSONObject("duplicateXp").gradeMap { getInt(it) },
+            ),
+            missions = json.getJSONArray("missions").objects().map { mission ->
+                MissionDef(
+                    id = mission.getString("id"),
+                    kind = mission.getString("kind"),
+                    name = mission.getString("name"),
+                    icon = mission.getString("icon"),
+                    steps = mission.getJSONArray("steps").objects().map { MissionStep(it.getInt("target"), it.getInt("xp"), it.getInt("buckwheat")) },
+                )
+            },
+            expedition = ExpeditionRule(
+                slots = expedition.getInt("slots"),
+                hours = expedition.float("hours"),
+                xpPerUnit = expedition.getInt("xpPerUnit"),
+                gradeBonus = expedition.getJSONObject("gradeBonus").gradeMap { getDouble(it).toFloat() },
+                buckwheatChance = expedition.float("buckwheatChance"),
             ),
             difficulty = Difficulty(
                 baseHp = difficulty.getInt("baseHp"),

@@ -5,6 +5,8 @@ import kr.ac.lecture.mobilegame.game.battle.data.AllyDef
 import kr.ac.lecture.mobilegame.game.battle.data.BaseUpgradeDef
 import kr.ac.lecture.mobilegame.game.battle.data.BattleData
 import kr.ac.lecture.mobilegame.game.battle.data.Grade
+import kr.ac.lecture.mobilegame.game.battle.data.MissionDef
+import kr.ac.lecture.mobilegame.game.battle.data.MissionStep
 import kr.ac.lecture.mobilegame.game.battle.data.StageData
 import kr.ac.lecture.mobilegame.game.battle.data.UnitStats
 import org.json.JSONObject
@@ -15,7 +17,13 @@ import kotlin.random.Random
 /** 가진 도깨비 한 종류. form은 0=1단계, 1=2단계, 2=3단계입니다. */
 data class OwnedUnit(val level: Int = 1, val form: Int = 0)
 
-/** 기기에 저장하는 진행 상황입니다. lineup은 출격할 도깨비 id를 소환 버튼 순서대로 담습니다. */
+/** 토벌 나간 도깨비들과 떠난 시각(밀리초) */
+data class Expedition(val units: List<String>, val startedAt: Long)
+
+/**
+ * 기기에 저장하는 진행 상황입니다. lineup은 출격할 도깨비 id를 소환 버튼 순서대로 담습니다.
+ * stats는 미션이 세는 누적 횟수, missionSteps는 미션마다 보상을 받은 단계 수입니다.
+ */
 data class PlayerProgress(
     val xp: Int,
     val buckwheat: Int,
@@ -23,8 +31,12 @@ data class PlayerProgress(
     val units: Map<String, OwnedUnit>,
     val baseLevels: Map<String, Int>,
     val lineup: List<String> = emptyList(),
+    val stats: Map<String, Int> = emptyMap(),
+    val missionSteps: Map<String, Int> = emptyMap(),
+    val expedition: Expedition? = null,
 ) {
     fun baseLevel(id: String) = baseLevels[id] ?: 0
+    fun stat(kind: String) = stats[kind] ?: 0
 
     fun toJson(): String = JSONObject().apply {
         put("version", 1)
@@ -34,6 +46,9 @@ data class PlayerProgress(
         put("units", JSONObject().apply { units.forEach { (id, unit) -> put(id, JSONObject().put("level", unit.level).put("form", unit.form)) } })
         put("baseLevels", JSONObject().apply { baseLevels.forEach { (id, level) -> put(id, level) } })
         put("lineup", org.json.JSONArray(lineup))
+        put("stats", JSONObject().apply { stats.forEach { (kind, count) -> put(kind, count) } })
+        put("missions", JSONObject().apply { missionSteps.forEach { (id, steps) -> put(id, steps) } })
+        expedition?.let { put("expedition", JSONObject().put("units", org.json.JSONArray(it.units)).put("startedAt", it.startedAt)) }
     }.toString()
 
     companion object {
@@ -44,6 +59,10 @@ data class PlayerProgress(
             val bases = json.getJSONObject("baseLevels")
             // 편성이 생기기 전에 저장한 진행 상황에는 lineup이 없습니다. 비어 있으면 ProgressRules.normalize가 채웁니다.
             val lineup = json.optJSONArray("lineup")
+            // 미션·토벌이 생기기 전에 저장한 진행 상황에는 아래 세 값이 없습니다.
+            val stats = json.optJSONObject("stats")
+            val missions = json.optJSONObject("missions")
+            val expedition = json.optJSONObject("expedition")
             return PlayerProgress(
                 xp = json.getInt("xp"),
                 buckwheat = json.getInt("buckwheat"),
@@ -51,6 +70,12 @@ data class PlayerProgress(
                 units = units.keys().asSequence().associateWith { units.getJSONObject(it).let { u -> OwnedUnit(u.getInt("level"), u.getInt("form")) } },
                 baseLevels = bases.keys().asSequence().associateWith { bases.getInt(it) },
                 lineup = lineup?.let { array -> (0 until array.length()).map { array.getString(it) } }.orEmpty(),
+                stats = stats?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } }.orEmpty(),
+                missionSteps = missions?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } }.orEmpty(),
+                expedition = expedition?.let { o ->
+                    val units = o.getJSONArray("units")
+                    Expedition((0 until units.length()).map { units.getString(it) }, o.getLong("startedAt"))
+                },
             )
         }
     }
@@ -58,6 +83,14 @@ data class PlayerProgress(
 
 /** 클리어 보상. 처음 깬 스테이지에서만 메밀묵과 새 도깨비가 나옵니다. */
 data class VictoryReward(val xp: Int, val buckwheat: Int, val firstClear: Boolean, val newUnits: List<AllyDef>)
+
+/** 미션 하나의 지금 상태. step이 null이면 모든 단계를 끝낸 것입니다. value는 지금까지 센 값입니다. */
+data class MissionState(val def: MissionDef, val step: MissionStep?, val value: Int) {
+    val claimable get() = step != null && value >= step.target
+}
+
+/** 토벌 보상 */
+data class ExpeditionReward(val xp: Int, val buckwheat: Int)
 
 /** 뽑기 결과. 이미 가진 도깨비면 duplicateXp만큼 경험치로 바꿔 줍니다. */
 data class GachaResult(val unit: AllyDef, val duplicateXp: Int)
@@ -108,16 +141,75 @@ class ProgressRules(val data: BattleData) {
         return index == 0 || (index > 0 && data.stages[index - 1].id in progress.cleared)
     }
 
-    fun applyVictory(progress: PlayerProgress, stageId: String): Pair<PlayerProgress, VictoryReward> {
+    private fun counted(progress: PlayerProgress, kind: String, by: Int = 1) =
+        progress.copy(stats = progress.stats + (kind to progress.stat(kind) + by))
+
+    /** 전투에서 쓰러뜨린 적 수를 미션 기록에 더합니다. */
+    fun addKills(progress: PlayerProgress, kills: Int) = if (kills <= 0) progress else counted(progress, STAT_KILLS, kills)
+
+    fun missionState(progress: PlayerProgress, def: MissionDef): MissionState {
+        val value = when (def.kind) {
+            "stages" -> progress.cleared.size
+            "units" -> progress.units.size
+            else -> progress.stat(def.kind)
+        }
+        return MissionState(def, def.steps.getOrNull(progress.missionSteps[def.id] ?: 0), value)
+    }
+
+    fun missionStates(progress: PlayerProgress) = rules.missions.map { missionState(progress, it) }
+
+    /** 목표에 닿은 미션 단계의 보상을 받고 다음 단계로 넘어갑니다. */
+    fun claimMission(progress: PlayerProgress, id: String): PlayerProgress? {
+        val def = rules.missions.firstOrNull { it.id == id } ?: return null
+        val state = missionState(progress, def)
+        val step = state.step?.takeIf { state.claimable } ?: return null
+        return progress.copy(
+            xp = progress.xp + step.xp,
+            buckwheat = progress.buckwheat + step.buckwheat,
+            missionSteps = progress.missionSteps + (id to (progress.missionSteps[id] ?: 0) + 1),
+        )
+    }
+
+    /** 이 도깨비들을 토벌 보내면 받는 경험치: 한 명마다 기본값 × 등급 배율 × 강화 배율 */
+    fun expeditionXp(progress: PlayerProgress, ids: List<String>): Int = ids.sumOf { id ->
+        val owned = progress.units[id] ?: return@sumOf 0
+        (rules.expedition.xpPerUnit * (rules.expedition.gradeBonus[data.ally(id).grade] ?: 1f) * statMultiplier(owned)).roundToInt()
+    }
+
+    fun expeditionEndsAt(expedition: Expedition) = expedition.startedAt + (rules.expedition.hours * 3_600_000f).toLong()
+
+    fun expeditionReady(progress: PlayerProgress, now: Long) = progress.expedition?.let { now >= expeditionEndsAt(it) } ?: false
+
+    /** 가진 도깨비 1명 이상 slots명 이하를 토벌 보냅니다. 이미 나가 있으면 null */
+    fun startExpedition(progress: PlayerProgress, ids: List<String>, now: Long): PlayerProgress? {
+        val units = ids.distinct()
+        if (progress.expedition != null || units.isEmpty() || units.size > rules.expedition.slots || units.any { it !in progress.units }) return null
+        return progress.copy(expedition = Expedition(units, now))
+    }
+
+    /** 시간이 다 된 토벌의 보상을 받습니다. 아직이면 null */
+    fun collectExpedition(progress: PlayerProgress, now: Long, random: Random): Pair<PlayerProgress, ExpeditionReward>? {
+        val expedition = progress.expedition ?: return null
+        if (!expeditionReady(progress, now)) return null
+        val reward = ExpeditionReward(expeditionXp(progress, expedition.units), if (random.nextFloat() < rules.expedition.buckwheatChance) 1 else 0)
+        val next = counted(progress.copy(xp = progress.xp + reward.xp, buckwheat = progress.buckwheat + reward.buckwheat, expedition = null), STAT_EXPEDITIONS)
+        return next to reward
+    }
+
+    /** kills는 이번 전투에서 쓰러뜨린 적 수입니다. */
+    fun applyVictory(progress: PlayerProgress, stageId: String, kills: Int = 0): Pair<PlayerProgress, VictoryReward> {
         val stage = data.stage(stageId)
         val first = stageId !in progress.cleared
         val newUnits = if (first) data.allies.filter { it.unlock == stageId && it.id !in progress.units } else emptyList()
         val buckwheat = if (first) stage.buckwheat else 0
-        val next = progress.copy(
-            xp = progress.xp + stage.xp,
-            buckwheat = progress.buckwheat + buckwheat,
-            cleared = progress.cleared + stageId,
-            units = progress.units + newUnits.associate { it.id to OwnedUnit() },
+        val next = counted(
+            addKills(progress, kills).copy(
+                xp = progress.xp + stage.xp,
+                buckwheat = progress.buckwheat + buckwheat,
+                cleared = progress.cleared + stageId,
+                units = progress.units + newUnits.associate { it.id to OwnedUnit() },
+            ),
+            STAT_WINS,
         )
         return next to VictoryReward(stage.xp, buckwheat, first, newUnits)
     }
@@ -129,7 +221,7 @@ class ProgressRules(val data: BattleData) {
         val owned = progress.units[allyId] ?: return null
         val cost = levelUpCost(data.ally(allyId), owned) ?: return null
         if (progress.xp < cost) return null
-        return progress.copy(xp = progress.xp - cost, units = progress.units + (allyId to owned.copy(level = owned.level + 1)))
+        return counted(progress.copy(xp = progress.xp - cost, units = progress.units + (allyId to owned.copy(level = owned.level + 1))), STAT_UPGRADES)
     }
 
     /** 지금 단계에서 다음 단계로 진화하는 데 필요한 레벨입니다. 1→2단계는 evolveLevel, 2→3단계는 그 두 배입니다. */
@@ -144,7 +236,7 @@ class ProgressRules(val data: BattleData) {
         val owned = progress.units[allyId] ?: return null
         val cost = evolveCost(data.ally(allyId), owned) ?: return null
         if (progress.xp < cost) return null
-        return progress.copy(xp = progress.xp - cost, units = progress.units + (allyId to owned.copy(form = owned.form + 1)))
+        return counted(progress.copy(xp = progress.xp - cost, units = progress.units + (allyId to owned.copy(form = owned.form + 1))), STAT_UPGRADES)
     }
 
     /** 레벨과 진화 단계를 반영한 전투 능력치입니다. 레벨은 체력·공격력만 올리고, 진화하면 그림과 소환 엽전(units.json forms[].cost)도 바뀝니다. */
@@ -195,7 +287,7 @@ class ProgressRules(val data: BattleData) {
         val level = progress.baseLevel(id)
         val cost = baseUpgradeCost(def, level) ?: return null
         if (progress.xp < cost) return null
-        return progress.copy(xp = progress.xp - cost, baseLevels = progress.baseLevels + (id to level + 1))
+        return counted(progress.copy(xp = progress.xp - cost, baseLevels = progress.baseLevels + (id to level + 1)), STAT_UPGRADES)
     }
 
     private fun baseEffect(progress: PlayerProgress, id: String): Float {
@@ -227,10 +319,13 @@ class ProgressRules(val data: BattleData) {
         val grade = rates.entries.firstOrNull { pick -= it.value; pick < 0f }?.key ?: rates.keys.last()
         val unit = gachaPool().filter { it.grade == grade }.random(random)
         val duplicateXp = if (unit.id in progress.units) rules.gacha.duplicateXp[grade] ?: 0 else 0
-        val next = progress.copy(
-            buckwheat = progress.buckwheat - cost,
-            xp = progress.xp + duplicateXp,
-            units = if (duplicateXp > 0) progress.units else progress.units + (unit.id to OwnedUnit()),
+        val next = counted(
+            progress.copy(
+                buckwheat = progress.buckwheat - cost,
+                xp = progress.xp + duplicateXp,
+                units = if (duplicateXp > 0) progress.units else progress.units + (unit.id to OwnedUnit()),
+            ),
+            STAT_GACHA,
         )
         return next to GachaResult(unit, duplicateXp)
     }
@@ -264,5 +359,13 @@ class ProgressRules(val data: BattleData) {
             overtimeGrowth = rules.difficulty.overtimeGrowth,
             overtimeCapPerMinute = rules.difficulty.overtimeCapPerMinute,
         )
+    }
+
+    companion object {
+        const val STAT_WINS = "wins"
+        const val STAT_KILLS = "kills"
+        const val STAT_UPGRADES = "upgrades"
+        const val STAT_GACHA = "gacha"
+        const val STAT_EXPEDITIONS = "expeditions"
     }
 }

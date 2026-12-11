@@ -14,7 +14,8 @@ class ProgressStore(context: Context, private val rules: ProgressRules) {
             // 데이터 파일에서 빠진 유닛은 버리고, 처음부터 주는 유닛이 새로 생겼으면 넣어 줍니다.
             val known = rules.data.allies.associateBy { it.id }
             val starters = rules.newProgress().units
-            rules.normalize(saved.copy(units = starters + saved.units.filterKeys { it in known }))
+            val expedition = saved.expedition?.takeIf { sent -> sent.units.isNotEmpty() && sent.units.all { it in known } }
+            rules.normalize(saved.copy(units = starters + saved.units.filterKeys { it in known }, expedition = expedition))
         } catch (error: Exception) {
             Log.w(TAG, "저장된 진행 상황을 읽지 못해 새로 시작합니다", error)
             rules.newProgress()

@@ -26,7 +26,7 @@ internal class HomeScreen(private val activity: Activity) {
     private val animators = mutableListOf<Animator>()
 
     /** stageTab은 큰 출격 버튼, menuTabs는 그 아래 작은 버튼들에 연결합니다. */
-    fun build(topBar: View, stageTab: HubTab, menuTabs: List<HubTab>, debugTools: View?, open: (HubTab) -> Unit): View = with(activity) {
+    fun build(topBar: View, stageTab: HubTab, menuTabs: List<HubTab>, hasNews: (HubTab) -> Boolean, debugTools: View?, open: (HubTab) -> Unit): View = with(activity) {
         val home = FrameLayout(this)
         home.addView(image("home_bg").apply { scaleType = ImageView.ScaleType.CENTER_CROP }, FrameLayout.LayoutParams(-1, -1))
         home.addView(image("base_jangseung").apply { adjustViewBounds = true }, FrameLayout.LayoutParams(-2, dp(250), Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(24), 0, 0, dp(20)) })
@@ -45,7 +45,7 @@ internal class HomeScreen(private val activity: Activity) {
         pulse(battle)
         val row = BattleUi.row(this, Gravity.CENTER)
         menuTabs.forEach { tab ->
-            row.addView(menuButton(tab, open), LinearLayout.LayoutParams(dp(104), dp(96)).apply { setMargins(dp(3), dp(10), dp(3), dp(4)) })
+            row.addView(menuButton(tab, hasNews(tab), open), LinearLayout.LayoutParams(dp(MENU_WIDTH), dp(92)).apply { setMargins(dp(3), dp(10), dp(3), dp(4)) })
         }
         menu.addView(row, BattleUi.wrap())
         // 출격 버튼이 맥박처럼 커질 때 테두리가 잘리지 않도록 여백을 두고 자식이 밖으로 그려지게 합니다.
@@ -80,12 +80,19 @@ internal class HomeScreen(private val activity: Activity) {
         }
     }
 
-    private fun menuButton(tab: HubTab, open: (HubTab) -> Unit): View = BattleUi.column(activity).apply {
-        gravity = Gravity.CENTER
-        setBackgroundResource(BattleRepository.drawableId(activity, "btn_wood"))
-        setPadding(activity.dp(4), activity.dp(6), activity.dp(4), activity.dp(6))
-        addView(image(tab.icon), LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)))
-        addView(BattleUi.shadowed(BattleUi.label(activity, 16f, Color.WHITE, bold = true, activity.getString(tab.title))).apply { gravity = Gravity.CENTER }, BattleUi.wrap())
+    /** news면 오른쪽 위에 빨간 점을 붙여 받을 보상이 있음을 알립니다. */
+    private fun menuButton(tab: HubTab, news: Boolean, open: (HubTab) -> Unit): View = FrameLayout(activity).apply {
+        val face = BattleUi.column(activity).apply {
+            gravity = Gravity.CENTER
+            setBackgroundResource(BattleRepository.drawableId(activity, "btn_wood"))
+            setPadding(activity.dp(4), activity.dp(6), activity.dp(4), activity.dp(6))
+            addView(image(tab.icon), LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)))
+            addView(BattleUi.shadowed(BattleUi.label(activity, 15f, Color.WHITE, bold = true, activity.getString(tab.title))).apply { gravity = Gravity.CENTER }, BattleUi.wrap())
+        }
+        addView(face, FrameLayout.LayoutParams(-1, -1))
+        if (news) {
+            addView(View(activity).apply { background = BattleUi.rounded(activity, BattleUi.RED, 8, Color.WHITE, 2) }, FrameLayout.LayoutParams(activity.dp(16), activity.dp(16), Gravity.END or Gravity.TOP).apply { setMargins(0, activity.dp(2), activity.dp(2), 0) })
+        }
         isClickable = true
         isFocusable = true
         setOnClickListener {
@@ -95,4 +102,8 @@ internal class HomeScreen(private val activity: Activity) {
     }
 
     private fun image(name: String) = BattleUi.namedImage(activity, name)
+
+    companion object {
+        private const val MENU_WIDTH = 88
+    }
 }

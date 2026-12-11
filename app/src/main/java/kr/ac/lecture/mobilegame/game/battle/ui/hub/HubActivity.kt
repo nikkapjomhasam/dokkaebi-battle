@@ -49,6 +49,8 @@ interface HubTab {
     val icon: String
     /** true면 화면 전체를 세로로 스크롤합니다. 스스로 목록을 나눠 스크롤하는 화면은 false입니다. */
     val scrolls: Boolean get() = true
+    /** 받을 보상이 있으면 true. 홈 버튼에 빨간 점을 붙입니다. */
+    fun hasNews(host: HubHost): Boolean = false
     fun build(host: HubHost): View
 }
 
@@ -66,7 +68,7 @@ class HubActivity : Activity(), HubHost {
 
     private val stageTab = StageTab()
     private val lineupTab = LineupTab()
-    private val tabs = listOf(stageTab, lineupTab, UpgradeTab(), GachaTab())
+    private val tabs = listOf(stageTab, lineupTab, UpgradeTab(), GachaTab(), MissionTab(), ExpeditionTab())
     private val home = HomeScreen(this)
     /** 열려 있는 화면. null이면 홈입니다. */
     private var current: HubTab? = null
@@ -130,6 +132,11 @@ class HubActivity : Activity(), HubHost {
     }
 
     override fun openPopup(build: (close: () -> Unit) -> View) {
+        // 방금 다시 그린 화면은 자리 잡기가 끝난 뒤에 복사해야 흐린 배경에 제대로 담깁니다.
+        if (root.isLayoutRequested) {
+            root.post { openPopup(build) }
+            return
+        }
         closePopup()
         val content = findViewById<FrameLayout>(android.R.id.content)
         val cover = FrameLayout(this).apply {
@@ -195,6 +202,7 @@ class HubActivity : Activity(), HubHost {
         topBar = topBar(null),
         stageTab = stageTab,
         menuTabs = tabs.drop(1),
+        hasNews = { it.hasNews(this) },
         debugTools = if (BuildConfig.DEBUG_BLOCK) HubDebugTools.build(this, store::reset) else null,
         open = ::show,
     )

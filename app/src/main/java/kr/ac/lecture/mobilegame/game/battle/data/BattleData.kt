@@ -175,6 +175,18 @@ data class BaseUpgradeDef(val id: String, val name: String, val maxLevel: Int, v
 /** 뽑기 비용, 등급별 확률, 중복일 때 받는 경험치 */
 data class GachaRule(val cost: Int, val rates: Map<Grade, Float>, val duplicateXp: Map<Grade, Int>)
 
+/** 미션의 한 단계: 목표값에 닿으면 보상을 받을 수 있습니다. */
+data class MissionStep(val target: Int, val xp: Int, val buckwheat: Int)
+
+/**
+ * 미션 하나. steps를 앞에서부터 차례로 달성합니다. kind는 무엇을 세는지(wins·kills·upgrades·gacha·expeditions는 누적 횟수,
+ * stages는 깬 스테이지 수, units는 가진 도깨비 수), name은 목표값이 들어갈 %d를 가진 문장입니다.
+ */
+data class MissionDef(val id: String, val kind: String, val name: String, val icon: String, val steps: List<MissionStep>)
+
+/** 토벌: 보낼 수 있는 도깨비 수, 걸리는 시간, 도깨비 한 명당 경험치와 등급 배율, 메밀묵 1개가 나올 확률 */
+data class ExpeditionRule(val slots: Int, val hours: Float, val xpPerUnit: Int, val gradeBonus: Map<Grade, Float>, val buckwheatChance: Float)
+
 /** rules.json 전체 */
 data class Rules(
     val allyBaseHp: Int,
@@ -187,6 +199,8 @@ data class Rules(
     val unitLevel: UnitLevelRule,
     val baseUpgrades: List<BaseUpgradeDef>,
     val gacha: GachaRule,
+    val missions: List<MissionDef>,
+    val expedition: ExpeditionRule,
     val difficulty: Difficulty,
 )
 

@@ -158,4 +158,61 @@ class ProgressRulesTest {
             assertTrue("${ally.id}: 장승 강화 없이 올릴 수 있는 엽전 항아리 최대치로도 마지막 단계를 불러야 합니다", costs.last() <= data.rules.pot[data.rules.potCapStart - 1].moneyMax)
         }
     }
+
+    @Test
+    fun missionsCountProgressAndPayEachStepOnce() {
+        val wins = data.rules.missions.first { it.id == "wins" }
+        var progress = rules.newProgress()
+        assertNull("목표에 닿기 전에는 받을 수 없습니다", rules.claimMission(progress, "wins"))
+        progress = rules.applyVictory(progress, "1-1", kills = 7).first
+        assertEquals(1, progress.stat(ProgressRules.STAT_WINS))
+        assertEquals(7, progress.stat(ProgressRules.STAT_KILLS))
+        val before = progress
+        progress = rules.claimMission(progress, "wins")!!
+        assertEquals(before.xp + wins.steps[0].xp, progress.xp)
+        assertEquals(before.buckwheat + wins.steps[0].buckwheat, progress.buckwheat)
+        assertEquals("다음 단계로 넘어갑니다", wins.steps[1], rules.missionState(progress, wins).step)
+        assertNull("같은 단계를 두 번 받을 수 없습니다", rules.claimMission(progress, "wins"))
+        val saved = PlayerProgress.fromJson(progress.toJson())
+        assertEquals(progress.stats, saved.stats)
+        assertEquals(progress.missionSteps, saved.missionSteps)
+
+        progress = rules.levelUp(progress.copy(xp = 100000), "kkoma")!!
+        assertEquals(1, progress.stat(ProgressRules.STAT_UPGRADES))
+        progress = rules.roll(progress.copy(buckwheat = 1000), Random(1))!!.first
+        assertEquals(1, progress.stat(ProgressRules.STAT_GACHA))
+        var all = progress.copy(stats = data.rules.missions.associate { it.kind to 1_000_000 }, missionSteps = emptyMap())
+        for (mission in data.rules.missions.filter { it.kind != "stages" && it.kind != "units" }) {
+            repeat(mission.steps.size) { all = rules.claimMission(all, mission.id)!! }
+            assertNull("${mission.id}: 모든 단계를 받으면 끝입니다", rules.missionState(all, mission).step)
+        }
+    }
+
+    @Test
+    fun expeditionPaysAfterTheHoursAndOnlyOnce() {
+        val rule = data.rules.expedition
+        val start = 1_000L
+        val end = start + (rule.hours * 3_600_000f).toLong()
+        val progress = rules.newProgress()
+        assertNull("아무도 안 보내면 출발할 수 없습니다", rules.startExpedition(progress, emptyList(), start))
+        assertNull("없는 도깨비는 보낼 수 없습니다", rules.startExpedition(progress, listOf("king"), start))
+        val sent = rules.startExpedition(progress, listOf("kkoma"), start)!!
+        assertNull("이미 나가 있으면 또 보낼 수 없습니다", rules.startExpedition(sent, listOf("kkoma"), start))
+        assertNull("시간이 되기 전에는 받을 수 없습니다", rules.collectExpedition(sent, end - 1, Random(1)))
+        assertEquals(sent.expedition, PlayerProgress.fromJson(sent.toJson()).expedition)
+
+        val (back, reward) = rules.collectExpedition(sent, end, Random(1))!!
+        assertEquals(rule.xpPerUnit, reward.xp)
+        assertTrue(reward.buckwheat in 0..1)
+        assertEquals(progress.xp + reward.xp, back.xp)
+        assertEquals(progress.buckwheat + reward.buckwheat, back.buckwheat)
+        assertNull(back.expedition)
+        assertEquals(1, back.stat(ProgressRules.STAT_EXPEDITIONS))
+        assertNull("한 번만 받습니다", rules.collectExpedition(back, end, Random(1)))
+
+        val strong = progress.copy(units = progress.units + ("kkoma" to OwnedUnit(level = 6)))
+        assertTrue("강화한 도깨비는 더 많이 벌어 옵니다", rules.expeditionXp(strong, listOf("kkoma")) > reward.xp)
+        val lucky = (0 until 200).sumOf { rules.collectExpedition(sent, end, Random(it))!!.second.buckwheat }
+        assertTrue("메밀묵은 가끔만 나옵니다: $lucky", lucky in 20..110)
+    }
 }
