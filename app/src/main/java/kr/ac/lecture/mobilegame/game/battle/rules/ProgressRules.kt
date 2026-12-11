@@ -214,8 +214,12 @@ class ProgressRules(val data: BattleData) {
         return next to VictoryReward(stage.xp, buckwheat, first, newUnits)
     }
 
+    /** 지금 올릴 수 있는 최고 레벨. 다음 진화 단계가 남아 있으면 진화 레벨에서 멈추고, 진화해야 더 올릴 수 있습니다. */
+    fun levelCap(ally: AllyDef, owned: OwnedUnit): Int =
+        if (owned.form + 1 < ally.forms.size) minOf(levelRule.maxLevel, evolveLevelFor(owned)) else levelRule.maxLevel
+
     fun levelUpCost(ally: AllyDef, owned: OwnedUnit): Int? =
-        if (owned.level >= levelRule.maxLevel) null else (levelRule.costBase[ally.grade] ?: 0) * owned.level
+        if (owned.level >= levelCap(ally, owned)) null else (levelRule.costBase[ally.grade] ?: 0) * owned.level
 
     fun levelUp(progress: PlayerProgress, allyId: String): PlayerProgress? {
         val owned = progress.units[allyId] ?: return null

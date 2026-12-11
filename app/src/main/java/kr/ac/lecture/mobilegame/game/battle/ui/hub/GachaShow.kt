@@ -27,6 +27,7 @@ import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
  * 뽑기 연출. 화면 전체를 덮고 [가마솥 흔들림 → 번쩍 → 빛 터짐과 함께 도깨비 등장] 순서로 한 명씩 보여 줍니다.
  * 등급이 높을수록 흔들림이 길고 세며, 빛 색이 등급 색으로 바뀌고, 슈퍼레어 이상은 화면이 흔들리고 빛이 계속 돕니다.
  * 화면을 누르면 다음 결과로 넘어가고, 여러 번 뽑았으면 마지막에 전체 결과를 한 번에 보여 줍니다.
+ * 여러 번 뽑았을 때는 「건너뛰기」로 남은 연출을 넘기고 바로 전체 결과로 갈 수 있습니다.
  */
 class GachaShow(private val activity: Activity, private val results: List<GachaResult>, private val onClosed: () -> Unit) {
     private val root = FrameLayout(activity).apply {
@@ -76,6 +77,7 @@ class GachaShow(private val activity: Activity, private val results: List<GachaR
             FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = activity.dp(20) },
         )
         // 등급이 높을수록 오래, 크게 흔들립니다. 높은 등급은 끝에 솥이 등급 색으로 물듭니다.
+        addSkip()
         val level = grade.ordinal
         val shakes = 4 + level * 2
         val angle = 6f + level * 3f
@@ -170,8 +172,19 @@ class GachaShow(private val activity: Activity, private val results: List<GachaR
                 repeatMode = ValueAnimator.REVERSE
             }.track()
         }
+        addSkip()
         // 등장하자마자 눌러 넘기지 않도록 잠깐 기다립니다.
         root.postDelayed({ ready = true }, 450)
+    }
+
+    /** 여러 번 뽑았을 때만 오른쪽 위에 「건너뛰기」를 붙입니다. */
+    private fun addSkip() {
+        if (results.size <= 1) return
+        val skip = BattleUi.button(activity, activity.getString(R.string.gacha_show_skip), Color.argb(220, 70, 60, 80), 14f) {
+            index = results.size
+            showSummary()
+        }
+        root.addView(skip, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, activity.dp(14), activity.dp(18), 0) })
     }
 
     private fun showSummary() {
@@ -191,11 +204,11 @@ class GachaShow(private val activity: Activity, private val results: List<GachaR
                     val tag = if (result.duplicateXp > 0) activity.getString(R.string.gacha_show_xp, result.duplicateXp) else activity.getString(R.string.gacha_show_new_tag)
                     addView(BattleUi.label(activity, 11f, if (result.duplicateXp > 0) BattleUi.MUTED else BattleUi.RED, bold = true, tag).apply { gravity = Gravity.CENTER }, BattleUi.fillWidth())
                 }
-                line.addView(tile, LinearLayout.LayoutParams(activity.dp(110), -2).apply { setMargins(activity.dp(4), activity.dp(6), activity.dp(4), 0) })
+                line.addView(tile, LinearLayout.LayoutParams(activity.dp(110), -2).apply { setMargins(activity.dp(4), 0, activity.dp(4), 0) })
                 tile.alpha = 0f
                 ObjectAnimator.ofFloat(tile, View.ALPHA, 0f, 1f).apply { startDelay = 60L * (row * 5 + i); duration = 200 }.track()
             }
-            column.addView(line, BattleUi.wrap())
+            column.addView(line, BattleUi.wrap().apply { topMargin = activity.dp(6) })
         }
         column.addView(BattleUi.label(activity, 13f, Color.LTGRAY, text = activity.getString(R.string.gacha_show_tap_close)), BattleUi.wrap().apply { topMargin = activity.dp(10) })
         root.addView(column, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))

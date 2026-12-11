@@ -43,6 +43,7 @@ class ProgressRulesTest {
         val before = rules.battleStats(kkoma, progress.units.getValue("kkoma"))
         assertNull("진화 레벨 전에는 진화할 수 없습니다", rules.evolve(progress, "kkoma"))
         repeat(data.rules.unitLevel.evolveLevel - 1) { progress = rules.levelUp(progress, "kkoma")!! }
+        assertNull("진화 레벨에 닿으면 진화하기 전에는 더 강화할 수 없습니다", rules.levelUp(progress, "kkoma"))
         progress = rules.evolve(progress, "kkoma")!!
         val owned = progress.units.getValue("kkoma")
         assertEquals(1, owned.form)

@@ -38,9 +38,9 @@ class LineupTab : HubTab {
             indices.forEach { index ->
                 val tile = lineup.getOrNull(index)?.let { id -> UnitCard.card(host, host.data.ally(id), slotNumber = index + 1) { host.rules.toggleLineup(host.progress, id)?.let(host::commit) } }
                     ?: UnitCard.emptySlot(host, index + 1)
-                row.addView(tile, LinearLayout.LayoutParams(0, context.dp(SLOT_HEIGHT), 1f).apply { setMargins(context.dp(4), context.dp(8), context.dp(4), 0) })
+                row.addView(tile, LinearLayout.LayoutParams(0, context.dp(SLOT_HEIGHT), 1f).apply { setMargins(context.dp(4), 0, context.dp(4), 0) })
             }
-            board.addView(row, BattleUi.fillWidth())
+            board.addView(row, BattleUi.fillWidth().apply { topMargin = context.dp(8) })
         }
         screen.addView(board, LinearLayout.LayoutParams(0, -2, 1.45f))
 

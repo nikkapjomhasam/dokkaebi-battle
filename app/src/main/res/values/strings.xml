@@ -27,7 +27,7 @@
     <string name="hub_tab_stage">스테이지</string>
     <string name="hub_tab_lineup">편성</string>
     <string name="hub_lineup_slots">출격 편성 %1$d / %2$d</string>
-    <string name="hub_lineup_owned">가진 도깨비 %1$d</string>
+    <string name="hub_lineup_owned">보유한 도깨비 %1$d</string>
     <string name="hub_lineup_cost">%1$d</string>
     <string name="hub_lineup_in_short">출격</string>
     <string name="hub_tab_units">도깨비</string>
@@ -74,6 +74,7 @@
     <string name="hub_unit_from_stage">%1$s 첫 클리어 때 합류합니다</string>
     <string name="hub_level_up">강화\n경험치 %1$d</string>
     <string name="hub_level_max">최대</string>
+    <string name="hub_level_need_evolve">강화\n진화 필요</string>
     <string name="hub_evolve">진화: %1$s\n경험치 %2$d</string>
     <string name="hub_evolve_need_level">진화\nLv %1$d 필요</string>
     <string name="hub_base_name">%1$s  Lv %2$d / %3$d</string>
@@ -92,6 +93,7 @@
     <string name="gacha_show_counter">%1$d / %2$d</string>
     <string name="gacha_show_tap">화면을 누르면 넘어갑니다</string>
     <string name="gacha_show_tap_close">화면을 누르면 닫힙니다</string>
+    <string name="gacha_show_skip">건너뛰기</string>
     <string name="gacha_show_summary">뽑기 결과 %1$d명</string>
     <string name="gacha_show_new_tag">NEW!</string>
     <string name="gacha_show_xp">경험치 +%1$d</string>

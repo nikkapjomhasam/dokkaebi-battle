@@ -65,7 +65,8 @@ class UnitTab : HubTab {
             buttons.addView(
                 BattleUi.button(
                     context,
-                    levelCost?.let { context.getString(R.string.hub_level_up, it) } ?: context.getString(R.string.hub_level_max),
+                    levelCost?.let { context.getString(R.string.hub_level_up, it) }
+                        ?: context.getString(if (owned.level >= host.data.rules.unitLevel.maxLevel) R.string.hub_level_max else R.string.hub_level_need_evolve),
                     BattleUi.RED, 13f,
                 ) { host.rules.levelUp(host.progress, ally.id)?.let(host::commit) }.apply { isEnabled = levelCost != null && host.progress.xp >= levelCost },
                 LinearLayout.LayoutParams(context.dp(BUTTON_WIDTH), -2),

@@ -54,9 +54,9 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
                     }
                 }
             } ?: UnitCard.emptySlot(host, index + 1)
-            slots.addView(tile, LinearLayout.LayoutParams(0, context.dp(SLOT_HEIGHT), 1f).apply { setMargins(context.dp(5), context.dp(8), context.dp(5), 0) })
+            slots.addView(tile, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(context.dp(5), 0, context.dp(5), 0) })
         }
-        board.addView(slots, BattleUi.fillWidth())
+        board.addView(slots, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = context.dp(8) })
 
         val status = BattleUi.label(context, 14f, Color.rgb(240, 228, 204), bold = true).apply { gravity = Gravity.CENTER }
         board.addView(status, BattleUi.fillWidth().apply { topMargin = context.dp(12) })
@@ -83,7 +83,7 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
             ready -> status.text = context.getString(R.string.expedition_ready)
             else -> countDown(host, status, host.rules.expeditionEndsAt(sent))
         }
-        screen.addView(board, LinearLayout.LayoutParams(0, -2, 1.2f))
+        screen.addView(board, LinearLayout.LayoutParams(0, -1, 1.2f))
 
         val owned = host.data.allies.filter { it.id in host.progress.units }
         val full = picked.size >= rule.slots
@@ -162,7 +162,6 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
 
     companion object {
         private const val POOL_PER_ROW = 3
-        private const val SLOT_HEIGHT = 120
         private const val POOL_HEIGHT = 112
     }
 }
