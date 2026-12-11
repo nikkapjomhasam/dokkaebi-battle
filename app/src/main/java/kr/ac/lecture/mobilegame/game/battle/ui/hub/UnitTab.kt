@@ -13,11 +13,17 @@ import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
 class UnitTab : HubTab {
     override val title = R.string.hub_tab_units
     override val icon = "icon_tab_units"
+    private val filter = UnitFilter()
+
+    /** 목록 위에 놓을 등급 필터·정렬 줄 */
+    fun filterBar(host: HubHost): View = filter.bar(host)
 
     override fun build(host: HubHost): View {
         val context = host.activity
         val list = BattleUi.column(context)
-        host.data.allies.forEach { list.addView(unitRow(host, it), BattleUi.fillWidth().apply { bottomMargin = context.dp(8) }) }
+        val shown = filter.apply(host, host.data.allies)
+        shown.forEach { list.addView(unitRow(host, it), BattleUi.fillWidth().apply { bottomMargin = context.dp(8) }) }
+        if (shown.isEmpty()) list.addView(UnitFilter.emptyNote(host))
         return list
     }
 

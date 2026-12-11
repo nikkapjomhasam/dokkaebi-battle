@@ -18,6 +18,7 @@ import kotlin.math.sin
  * 월드 단위(1600×900, y 위쪽 +)를 OpenGL 좌표(-1..1)로 바꿔 전장을 그립니다. 게임 규칙은 계산하지 않습니다.
  * 화면이 16:9보다 넓으면 양옆에 배경을 더 보여 주고, 좁으면 위쪽 하늘을 더 보여 줍니다.
  * 스테이지 거리가 길어 전장이 화면보다 넓으면 카메라를 좌우로 옮겨 일부만 보여 줍니다(처음엔 장승 쪽). [panByPixels]로 끌어서 옮깁니다.
+ * [zoomBy]로 확대·축소합니다. 땅은 늘 화면 아래에 붙어 있고, 축소해서 생기는 빈 곳은 배경을 이어 붙여 채웁니다.
  * 유닛은 units.json motion의 걷기·공격 프레임으로 그리고, 울트라 슈퍼 레어는 [UnitEffects]가 이펙트를 덧그립니다.
  */
 class BattlePainter(private val sprites: BattleSprites) {
@@ -33,7 +34,12 @@ class BattlePainter(private val sprites: BattleSprites) {
     private val center = Vec2()
     private val extent = Vec2()
 
-    /** 화면에 보이는 월드 크기. 가로 1600·세로 900 이상이며 화면 비율을 따릅니다. */
+    /** 확대하지 않았을 때 화면에 보이는 월드 크기. 가로 1600·세로 900 이상이며 화면 비율을 따릅니다. */
+    private var baseViewWidth = BattleConfig.WORLD_WIDTH
+    private var baseViewHeight = BattleConfig.WORLD_HEIGHT
+    /** 확대 배율. 1보다 크면 확대, 작으면 축소입니다. */
+    private var zoom = 1f
+    /** 지금 화면에 보이는 월드 크기(기본 크기 ÷ 확대 배율) */
     private var viewWidth = BattleConfig.WORLD_WIDTH
     private var viewHeight = BattleConfig.WORLD_HEIGHT
     private var widthPixels = 1
@@ -44,8 +50,23 @@ class BattlePainter(private val sprites: BattleSprites) {
     fun resize(widthPixels: Int, heightPixels: Int) {
         val aspect = widthPixels.toFloat() / heightPixels
         this.widthPixels = widthPixels.coerceAtLeast(1)
-        viewWidth = maxOf(BattleConfig.WORLD_WIDTH, BattleConfig.WORLD_HEIGHT * aspect)
-        viewHeight = viewWidth / aspect
+        baseViewWidth = maxOf(BattleConfig.WORLD_WIDTH, BattleConfig.WORLD_HEIGHT * aspect)
+        baseViewHeight = baseViewWidth / aspect
+        applyZoom()
+    }
+
+    private fun applyZoom() {
+        viewWidth = baseViewWidth / zoom
+        viewHeight = baseViewHeight / zoom
+    }
+
+    /** 두 손가락을 벌리거나 오므린 비율(factor)만큼 확대·축소합니다. 손가락 사이(focusX픽셀)에 있던 곳이 그 자리에 남습니다. GL 스레드에서 부릅니다. */
+    fun zoomBy(factor: Float, focusX: Float) {
+        val side = focusX / widthPixels - 0.5f
+        val anchor = cameraX + side * viewWidth
+        zoom = (zoom * factor).coerceIn(ZOOM_MIN, ZOOM_MAX)
+        applyZoom()
+        cameraX = anchor - side * viewWidth
     }
 
     /** 손가락을 dx픽셀 끈 만큼 카메라를 반대로 옮깁니다(오른쪽으로 끌면 왼쪽이 보임). GL 스레드에서 부릅니다. */
@@ -283,6 +304,8 @@ class BattlePainter(private val sprites: BattleSprites) {
         private val WINDUP = floatArrayOf(0.24f, 0.61f, 0.15f)
         private val RECOVER = floatArrayOf(0.33f, 0.2f, 0.21f, 0.26f)
         private const val HALF_W = BattleConfig.WORLD_WIDTH / 2f
+        private const val ZOOM_MIN = 0.6f
+        private const val ZOOM_MAX = 2f
         private const val ALLY_BASE_HEIGHT = 300f
         private const val ENEMY_BASE_HEIGHT = 310f
         /** 기지 그림 가장자리 여백만큼 앞면 쪽으로 살짝 겹쳐 놓습니다. */

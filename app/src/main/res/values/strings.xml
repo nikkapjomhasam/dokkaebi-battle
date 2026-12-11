@@ -73,6 +73,12 @@
     <string name="hub_unit_from_gacha">메밀묵 뽑기로 얻을 수 있습니다</string>
     <string name="hub_unit_from_stage">%1$s 첫 클리어 때 합류합니다</string>
     <string name="hub_level_up">강화\n경험치 %1$d</string>
+    <string name="unit_filter_all">전체</string>
+    <string name="unit_filter_empty">이 등급의 도깨비가 없습니다</string>
+    <string name="unit_sort">정렬 · %1$s</string>
+    <string name="unit_sort_grade">등급순</string>
+    <string name="unit_sort_level">레벨순</string>
+    <string name="unit_sort_cost">엽전순</string>
     <string name="hub_level_max">최대</string>
     <string name="hub_level_need_evolve">강화\n진화 필요</string>
     <string name="hub_evolve">진화: %1$s\n경험치 %2$d</string>

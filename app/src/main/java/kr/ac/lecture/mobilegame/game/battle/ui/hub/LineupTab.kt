@@ -21,6 +21,7 @@ class LineupTab : HubTab {
     override val scrolls = false
     /** 편성에 넣고 뺄 때 화면을 다시 만들어도 가진 도깨비 목록의 스크롤 위치를 지킵니다. */
     private var poolScrollY = 0
+    private val filter = UnitFilter { poolScrollY = 0 }
 
     override fun build(host: HubHost): View {
         val context = host.activity
@@ -45,10 +46,16 @@ class LineupTab : HubTab {
         screen.addView(board, LinearLayout.LayoutParams(0, -2, 1.45f))
 
         val owned = host.data.allies.filter { it.id in host.progress.units }
+        val shown = filter.apply(host, owned)
         val full = lineup.size >= size
         val pool = BattleUi.column(context).apply { setPadding(context.dp(10), context.dp(8), context.dp(10), context.dp(10)) }
-        pool.addView(BattleUi.label(context, 16f, BattleUi.INK, bold = true, context.getString(R.string.hub_lineup_owned, owned.size)), BattleUi.wrap())
-        owned.chunked(POOL_PER_ROW).forEach { chunk ->
+        val poolHead = BattleUi.row(context)
+        poolHead.addView(BattleUi.label(context, 16f, BattleUi.INK, bold = true, context.getString(R.string.hub_lineup_owned, owned.size)), BattleUi.weighted())
+        poolHead.addView(filter.sortButton(host), BattleUi.wrap())
+        pool.addView(poolHead, BattleUi.fillWidth())
+        pool.addView(filter.gradeChips(host), BattleUi.wrap().apply { topMargin = context.dp(6) })
+        if (shown.isEmpty()) pool.addView(UnitFilter.emptyNote(host))
+        shown.chunked(POOL_PER_ROW).forEach { chunk ->
             val row = BattleUi.row(context, Gravity.TOP)
             repeat(POOL_PER_ROW) { i ->
                 val ally = chunk.getOrNull(i)

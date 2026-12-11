@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.OvershootInterpolator
@@ -60,6 +61,16 @@ class BattleActivity : Activity(), BattleHudActions {
     @Volatile
     private var painter: BattlePainter? = null
     private var lastTouchX = 0f
+    private val pinch by lazy {
+        ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val factor = detector.scaleFactor
+                val focusX = detector.focusX
+                gameView.runOnGameThread { painter?.zoomBy(factor, focusX) }
+                return true
+            }
+        })
+    }
 
     @Volatile
     private var paused = false
@@ -128,15 +139,18 @@ class BattleActivity : Activity(), BattleHudActions {
         return root
     }
 
-    /** 전장이 화면보다 넓은 스테이지에서 손가락으로 좌우로 끌어 봅니다(버튼이 없는 빈 곳을 끌 때). */
+    /** 버튼이 없는 빈 곳에서 한 손가락으로 끌면 전장을 좌우로 옮기고, 두 손가락을 벌리거나 오므리면 확대·축소합니다. */
     private fun onFieldTouch(event: MotionEvent): Boolean {
+        pinch.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> lastTouchX = event.x
-            MotionEvent.ACTION_MOVE -> {
+            MotionEvent.ACTION_MOVE -> if (event.pointerCount == 1) {
                 val dx = event.x - lastTouchX
                 lastTouchX = event.x
                 gameView.runOnGameThread { painter?.panByPixels(dx) }
             }
+            // 손가락 하나를 떼면 남은 손가락 위치부터 다시 끌기를 셉니다.
+            MotionEvent.ACTION_POINTER_UP -> lastTouchX = event.getX(if (event.actionIndex == 0) 1 else 0)
         }
         return true
     }

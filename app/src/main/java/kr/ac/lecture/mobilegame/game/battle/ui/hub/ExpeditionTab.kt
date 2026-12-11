@@ -27,6 +27,7 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
     /** 출발 전에 고른 도깨비(누른 순서) */
     private val picked = mutableListOf<String>()
     private var poolScrollY = 0
+    private val filter = UnitFilter { poolScrollY = 0 }
 
     override fun hasNews(host: HubHost) = host.rules.expeditionReady(host.progress, System.currentTimeMillis())
 
@@ -86,10 +87,16 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
         screen.addView(board, LinearLayout.LayoutParams(0, -1, 1.2f))
 
         val owned = host.data.allies.filter { it.id in host.progress.units }
+        val listed = filter.apply(host, owned)
         val full = picked.size >= rule.slots
         val pool = BattleUi.column(context).apply { setPadding(context.dp(10), context.dp(8), context.dp(10), context.dp(10)) }
-        pool.addView(BattleUi.label(context, 16f, BattleUi.INK, bold = true, context.getString(R.string.hub_lineup_owned, owned.size)), BattleUi.wrap())
-        owned.chunked(POOL_PER_ROW).forEach { chunk ->
+        val poolHead = BattleUi.row(context)
+        poolHead.addView(BattleUi.label(context, 16f, BattleUi.INK, bold = true, context.getString(R.string.hub_lineup_owned, owned.size)), BattleUi.weighted())
+        poolHead.addView(filter.sortButton(host), BattleUi.wrap())
+        pool.addView(poolHead, BattleUi.fillWidth())
+        pool.addView(filter.gradeChips(host), BattleUi.wrap().apply { topMargin = context.dp(6) })
+        if (listed.isEmpty()) pool.addView(UnitFilter.emptyNote(host))
+        listed.chunked(POOL_PER_ROW).forEach { chunk ->
             val row = BattleUi.row(context, Gravity.TOP)
             repeat(POOL_PER_ROW) { i ->
                 val ally = chunk.getOrNull(i)
