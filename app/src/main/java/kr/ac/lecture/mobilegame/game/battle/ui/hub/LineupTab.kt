@@ -23,6 +23,8 @@ class LineupTab : HubTab {
     /** 편성에 넣고 뺄 때 화면을 다시 만들어도 가진 도깨비 목록의 스크롤 위치를 지킵니다. */
     private var poolScrollY = 0
     private val filter = UnitFilter { poolScrollY = 0 }
+    /** 지금 끄는 카드가 편성 칸에서 나온 것이면 true. 목록에 놓았을 때 편성에서 뺄지 정합니다. */
+    private var draggingFromSlot = false
 
     override fun build(host: HubHost): View {
         val context = host.activity
@@ -40,7 +42,7 @@ class LineupTab : HubTab {
             indices.forEach { index ->
                 val tile = lineup.getOrNull(index)?.let { id -> UnitCard.card(host, host.data.ally(id), slotNumber = index + 1) { host.rules.toggleLineup(host.progress, id)?.let(host::commit) } }
                     ?: UnitCard.emptySlot(host, index + 1)
-                lineup.getOrNull(index)?.let { UnitCard.draggable(tile, it, sidewaysOnly = false) }
+                lineup.getOrNull(index)?.let { UnitCard.draggable(tile, it, sidewaysOnly = false) { draggingFromSlot = true } }
                 UnitCard.dropTarget(tile) { id -> host.rules.placeInLineup(host.progress, id, index)?.let(host::commit) }
                 row.addView(tile, LinearLayout.LayoutParams(0, context.dp(SLOT_HEIGHT), 1f).apply { setMargins(context.dp(4), 0, context.dp(4), 0) })
             }
@@ -66,7 +68,7 @@ class LineupTab : HubTab {
                     val inLineup = it.id in lineup
                     UnitCard.card(host, it, mark = if (inLineup) context.getString(R.string.hub_lineup_in_short) else null) { host.rules.toggleLineup(host.progress, it.id)?.let(host::commit) }
                         .apply { alpha = if (!inLineup && full) 0.45f else 1f }
-                        .also { card -> UnitCard.draggable(card, it.id, sidewaysOnly = true) }
+                        .also { card -> UnitCard.draggable(card, it.id, sidewaysOnly = true) { draggingFromSlot = false } }
                 } ?: View(context)
                 row.addView(tile, LinearLayout.LayoutParams(0, context.dp(POOL_HEIGHT), 1f).apply { setMargins(context.dp(3), context.dp(6), context.dp(3), 0) })
             }
@@ -79,7 +81,7 @@ class LineupTab : HubTab {
         }
         BattleUi.scrollBeforeDraw(poolScroll, 0, poolScrollY)
         poolBox.addView(poolScroll, FrameLayout.LayoutParams(-1, -1))
-        UnitCard.dropTarget(poolBox, grow = false) { id -> if (id in host.progress.lineup) host.rules.toggleLineup(host.progress, id)?.let(host::commit) }
+        UnitCard.dropTarget(poolBox, grow = false) { id -> if (draggingFromSlot && id in host.progress.lineup) host.rules.toggleLineup(host.progress, id)?.let(host::commit) }
         screen.addView(poolBox, LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = context.dp(12) })
         return screen
     }

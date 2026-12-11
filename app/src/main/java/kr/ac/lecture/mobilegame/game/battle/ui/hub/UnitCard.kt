@@ -67,12 +67,12 @@ internal object UnitCard {
 
     /**
      * 카드를 끌어서 옮길 수 있게 합니다. 길게 누르거나 손가락을 움직이면 끌기가 시작되고, 끄는 동안 id가 놓을 곳에 전해집니다.
-     * sidewaysOnly면 옆으로 움직일 때만 시작해, 세로로 스크롤하는 목록 안에서도 스크롤이 됩니다.
+     * sidewaysOnly면 옆으로 움직일 때만 시작해, 세로로 스크롤하는 목록 안에서도 스크롤이 됩니다. 끌기가 시작되면 onStart를 부릅니다.
      */
     @android.annotation.SuppressLint("ClickableViewAccessibility") // 누르기는 그대로 클릭으로 처리됩니다.
-    fun draggable(view: View, id: String, sidewaysOnly: Boolean) {
+    fun draggable(view: View, id: String, sidewaysOnly: Boolean, onStart: () -> Unit = {}) {
         val slop = android.view.ViewConfiguration.get(view.context).scaledTouchSlop
-        fun start(): Boolean = view.startDragAndDrop(null, View.DragShadowBuilder(view), id, 0)
+        fun start(): Boolean = view.startDragAndDrop(null, View.DragShadowBuilder(view), id, 0).also { if (it) onStart() }
         var downX = 0f
         var downY = 0f
         view.setOnLongClickListener { start() }
