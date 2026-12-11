@@ -3,52 +3,52 @@
   "zones": [
     {"id": 1, "name": "도깨비 마을", "stages": [
       {"id": "1-1", "name": "마을 어귀", "waves": [
-        {"enemy": "reaper", "start": 4, "every": 9}
+        {"enemy": "reaper", "start": 4, "every": 14}
       ]},
       {"id": "1-2", "name": "장터", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 7},
-        {"enemy": "reaper", "start": 25, "every": 16, "group": 2}
+        {"enemy": "reaper", "start": 3, "every": 10},
+        {"enemy": "reaper", "start": 38, "every": 24, "group": 2}
       ]},
       {"id": "1-3", "name": "우물가", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 6},
-        {"enemy": "reaper", "start": 18, "every": 14, "group": 2}
+        {"enemy": "reaper", "start": 3, "every": 9},
+        {"enemy": "reaper", "start": 27, "every": 21, "group": 2}
       ]},
       {"id": "1-4", "name": "대장간", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 5},
-        {"enemy": "reaper", "start": 15, "every": 12, "group": 2},
-        {"enemy": "reaper", "start": 45, "every": 25, "group": 3}
+        {"enemy": "reaper", "start": 3, "every": 8},
+        {"enemy": "reaper", "start": 22, "every": 18, "group": 2},
+        {"enemy": "reaper", "start": 68, "every": 38, "group": 3}
       ]},
       {"id": "1-5", "name": "서낭당", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 6},
-        {"enemy": "reaper", "start": 20, "every": 14, "group": 2},
+        {"enemy": "reaper", "start": 3, "every": 9},
+        {"enemy": "reaper", "start": 30, "every": 21, "group": 2},
         {"enemy": "reaper_chief", "start": 0, "limit": 1, "baseHpBelow": 0.99},
         {"enemy": "reaper", "start": 2, "group": 3, "limit": 1, "baseHpBelow": 0.99}
       ]}
     ]},
     {"id": 2, "name": "저승 가는 길", "stages": [
       {"id": "2-1", "name": "고갯마루", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 6},
-        {"enemy": "egg_ghost", "start": 15, "every": 15}
+        {"enemy": "reaper", "start": 3, "every": 8},
+        {"enemy": "egg_ghost", "start": 21, "every": 21}
       ]},
       {"id": "2-2", "name": "안개 숲", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 5},
-        {"enemy": "egg_ghost", "start": 10, "every": 12, "group": 2},
-        {"enemy": "reaper", "start": 40, "every": 20, "group": 3}
+        {"enemy": "reaper", "start": 3, "every": 7},
+        {"enemy": "egg_ghost", "start": 14, "every": 17, "group": 2},
+        {"enemy": "reaper", "start": 56, "every": 28, "group": 3}
       ]},
       {"id": "2-3", "name": "돌무덤", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 5},
-        {"enemy": "maiden", "start": 8, "every": 10},
-        {"enemy": "egg_ghost", "start": 20, "every": 14}
+        {"enemy": "reaper", "start": 3, "every": 7},
+        {"enemy": "maiden", "start": 11, "every": 14},
+        {"enemy": "egg_ghost", "start": 28, "every": 20}
       ]},
       {"id": "2-4", "name": "갈림길", "waves": [
-        {"enemy": "maiden", "start": 3, "every": 7, "group": 2},
-        {"enemy": "egg_ghost", "start": 10, "every": 11, "group": 2},
-        {"enemy": "reaper", "start": 30, "every": 18, "group": 3}
+        {"enemy": "maiden", "start": 3, "every": 10, "group": 2},
+        {"enemy": "egg_ghost", "start": 14, "every": 15, "group": 2},
+        {"enemy": "reaper", "start": 42, "every": 25, "group": 3}
       ]},
       {"id": "2-5", "name": "외나무다리", "waves": [
-        {"enemy": "reaper", "start": 3, "every": 5},
-        {"enemy": "maiden", "start": 8, "every": 9},
-        {"enemy": "egg_ghost", "start": 12, "every": 11},
+        {"enemy": "reaper", "start": 3, "every": 7},
+        {"enemy": "maiden", "start": 11, "every": 13},
+        {"enemy": "egg_ghost", "start": 17, "every": 15},
         {"enemy": "big_egg", "start": 0, "limit": 1, "baseHpBelow": 0.99},
         {"enemy": "egg_ghost", "start": 2, "group": 2, "limit": 1, "baseHpBelow": 0.99}
       ]}
