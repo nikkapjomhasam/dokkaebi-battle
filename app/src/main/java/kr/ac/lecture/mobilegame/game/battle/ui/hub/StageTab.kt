@@ -33,6 +33,8 @@ class StageTab : HubTab {
     override val icon = "icon_tab_stage"
     override val scrolls = false
     private var stageId: String? = null
+    /** 지난번에 그릴 때 도전할 차례였던 판. 깨서 다음 판이 열리면 그 판으로 자동으로 옮깁니다. */
+    private var lastFrontier: String? = null
     /** 다시 그릴 때(다른 판 고르기) 지도가 처음으로 돌아가지 않도록 스크롤 위치를 기억합니다. */
     private var scrollX: Int? = null
     private val animators = mutableListOf<ValueAnimator>()
@@ -44,7 +46,11 @@ class StageTab : HubTab {
         val stages = host.data.stages
         val frontier = stages.firstOrNull { host.rules.isStageOpen(host.progress, it.id) && it.id !in host.progress.cleared }
             ?: stages.last { host.rules.isStageOpen(host.progress, it.id) }
-        if (stageId == null || !host.rules.isStageOpen(host.progress, stageId!!)) stageId = frontier.id
+        if (stageId == null || frontier.id != lastFrontier || !host.rules.isStageOpen(host.progress, stageId!!)) {
+            stageId = frontier.id
+            scrollX = null
+        }
+        lastFrontier = frontier.id
         val stage = host.data.stage(stageId!!)
 
         val column = BattleUi.column(context)
