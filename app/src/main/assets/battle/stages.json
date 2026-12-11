@@ -1,0 +1,143 @@
+{
+  "_note": "스테이지 내용(어떤 적이 언제 나오는지)만 적습니다. 저승 문 체력·거리·보상은 rules.json difficulty 공식으로 순번에 따라 계산합니다. waves: start초에 group명, every>0이면 그 간격으로 반복, limit>0이면 총 횟수 제한. baseHpBelow를 쓰면 저승 문 체력 비율이 그 값 이하가 된 순간부터 시간을 잼(보스 등장용). 구역마다 마지막 판이 보스 스테이지.",
+  "zones": [
+    {"id": 1, "name": "도깨비 마을", "stages": [
+      {"id": "1-1", "name": "마을 어귀", "waves": [
+        {"enemy": "reaper", "start": 4, "every": 9}
+      ]},
+      {"id": "1-2", "name": "장터", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 7},
+        {"enemy": "reaper", "start": 25, "every": 16, "group": 2}
+      ]},
+      {"id": "1-3", "name": "우물가", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 6},
+        {"enemy": "reaper", "start": 18, "every": 14, "group": 2}
+      ]},
+      {"id": "1-4", "name": "대장간", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 5},
+        {"enemy": "reaper", "start": 15, "every": 12, "group": 2},
+        {"enemy": "reaper", "start": 45, "every": 25, "group": 3}
+      ]},
+      {"id": "1-5", "name": "서낭당", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 6},
+        {"enemy": "reaper", "start": 20, "every": 14, "group": 2},
+        {"enemy": "reaper_chief", "start": 0, "limit": 1, "baseHpBelow": 0.99},
+        {"enemy": "reaper", "start": 2, "group": 3, "limit": 1, "baseHpBelow": 0.99}
+      ]}
+    ]},
+    {"id": 2, "name": "저승 가는 길", "stages": [
+      {"id": "2-1", "name": "고갯마루", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 6},
+        {"enemy": "egg_ghost", "start": 15, "every": 15}
+      ]},
+      {"id": "2-2", "name": "안개 숲", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 5},
+        {"enemy": "egg_ghost", "start": 10, "every": 12, "group": 2},
+        {"enemy": "reaper", "start": 40, "every": 20, "group": 3}
+      ]},
+      {"id": "2-3", "name": "돌무덤", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 5},
+        {"enemy": "maiden", "start": 8, "every": 10},
+        {"enemy": "egg_ghost", "start": 20, "every": 14}
+      ]},
+      {"id": "2-4", "name": "갈림길", "waves": [
+        {"enemy": "maiden", "start": 3, "every": 7, "group": 2},
+        {"enemy": "egg_ghost", "start": 10, "every": 11, "group": 2},
+        {"enemy": "reaper", "start": 30, "every": 18, "group": 3}
+      ]},
+      {"id": "2-5", "name": "외나무다리", "waves": [
+        {"enemy": "reaper", "start": 3, "every": 5},
+        {"enemy": "maiden", "start": 8, "every": 9},
+        {"enemy": "egg_ghost", "start": 12, "every": 11},
+        {"enemy": "big_egg", "start": 0, "limit": 1, "baseHpBelow": 0.99},
+        {"enemy": "egg_ghost", "start": 2, "group": 2, "limit": 1, "baseHpBelow": 0.99}
+      ]}
+    ]},
+    {"id": 3, "name": "삼도천", "stages": [
+      {"id": "3-1", "name": "나루터", "waves": [
+        {"enemy": "reaper", "start": 2, "every": 4},
+        {"enemy": "egg_ghost", "start": 8, "every": 9, "group": 2}
+      ]},
+      {"id": "3-2", "name": "검은 물결", "waves": [
+        {"enemy": "reaper", "start": 2, "every": 4, "group": 2},
+        {"enemy": "ferryman", "start": 15, "every": 20},
+        {"enemy": "maiden", "start": 6, "every": 8}
+      ]},
+      {"id": "3-3", "name": "물안개", "waves": [
+        {"enemy": "maiden", "start": 2, "every": 5, "group": 2},
+        {"enemy": "egg_ghost", "start": 8, "every": 9, "group": 2},
+        {"enemy": "ferryman", "start": 20, "every": 18}
+      ]},
+      {"id": "3-4", "name": "뱃사공 오두막", "waves": [
+        {"enemy": "reaper", "start": 2, "every": 4, "group": 2},
+        {"enemy": "ferryman", "start": 8, "every": 14},
+        {"enemy": "reaper_chief", "start": 60, "every": 60}
+      ]},
+      {"id": "3-5", "name": "저승 나룻배", "waves": [
+        {"enemy": "reaper", "start": 2, "every": 4, "group": 2},
+        {"enemy": "egg_ghost", "start": 6, "every": 8, "group": 2},
+        {"enemy": "ferryman", "start": 15, "every": 16},
+        {"enemy": "gangrim", "start": 0, "limit": 1, "baseHpBelow": 0.99},
+        {"enemy": "reaper_chief", "start": 2, "limit": 1, "baseHpBelow": 0.99}
+      ]}
+    ]},
+    {"id": 4, "name": "저승 관청", "stages": [
+      {"id": "4-1", "name": "관청 대문", "waves": [
+        {"enemy": "reaper", "start": 2, "every": 4, "group": 2},
+        {"enemy": "jailer", "start": 8, "every": 12}
+      ]},
+      {"id": "4-2", "name": "명부 창고", "waves": [
+        {"enemy": "jailer", "start": 3, "every": 9},
+        {"enemy": "maiden", "start": 5, "every": 6, "group": 2},
+        {"enemy": "egg_ghost", "start": 12, "every": 10, "group": 2}
+      ]},
+      {"id": "4-3", "name": "옥사", "waves": [
+        {"enemy": "jailer", "start": 2, "every": 7, "group": 2},
+        {"enemy": "ferryman", "start": 15, "every": 15},
+        {"enemy": "reaper", "start": 3, "every": 4, "group": 2}
+      ]},
+      {"id": "4-4", "name": "형방 마당", "waves": [
+        {"enemy": "jailer", "start": 2, "every": 7},
+        {"enemy": "ferryman", "start": 10, "every": 12},
+        {"enemy": "reaper_chief", "start": 40, "every": 45},
+        {"enemy": "maiden", "start": 4, "every": 5, "group": 2}
+      ]},
+      {"id": "4-5", "name": "판관 집무실", "waves": [
+        {"enemy": "jailer", "start": 2, "every": 6},
+        {"enemy": "ferryman", "start": 10, "every": 12},
+        {"enemy": "maiden", "start": 4, "every": 5, "group": 2},
+        {"enemy": "judge", "start": 0, "limit": 1, "baseHpBelow": 0.99},
+        {"enemy": "jailer", "start": 2, "group": 2, "limit": 1, "baseHpBelow": 0.99}
+      ]}
+    ]},
+    {"id": 5, "name": "염라전", "stages": [
+      {"id": "5-1", "name": "염라전 계단", "waves": [
+        {"enemy": "jailer", "start": 2, "every": 5, "group": 2},
+        {"enemy": "ferryman", "start": 8, "every": 10},
+        {"enemy": "maiden", "start": 3, "every": 4, "group": 2}
+      ]},
+      {"id": "5-2", "name": "업경대", "waves": [
+        {"enemy": "reaper_chief", "start": 10, "every": 30},
+        {"enemy": "jailer", "start": 2, "every": 5, "group": 2},
+        {"enemy": "egg_ghost", "start": 6, "every": 7, "group": 2}
+      ]},
+      {"id": "5-3", "name": "지옥문", "waves": [
+        {"enemy": "big_egg", "start": 20, "every": 60},
+        {"enemy": "ferryman", "start": 5, "every": 9},
+        {"enemy": "jailer", "start": 2, "every": 5, "group": 2}
+      ]},
+      {"id": "5-4", "name": "시왕 회랑", "waves": [
+        {"enemy": "gangrim", "start": 30, "every": 70},
+        {"enemy": "jailer", "start": 2, "every": 4, "group": 2},
+        {"enemy": "maiden", "start": 3, "every": 4, "group": 3}
+      ]},
+      {"id": "5-5", "name": "염라대왕 옥좌", "waves": [
+        {"enemy": "jailer", "start": 2, "every": 4, "group": 2},
+        {"enemy": "ferryman", "start": 6, "every": 8},
+        {"enemy": "reaper_chief", "start": 30, "every": 40},
+        {"enemy": "yeomra", "start": 0, "limit": 1, "baseHpBelow": 0.99},
+        {"enemy": "gangrim", "start": 2, "limit": 1, "baseHpBelow": 0.99}
+      ]}
+    ]}
+  ]
+}

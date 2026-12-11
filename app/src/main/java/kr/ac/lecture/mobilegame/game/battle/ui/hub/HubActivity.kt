@@ -1,0 +1,212 @@
+package kr.ac.lecture.mobilegame.game.battle.ui.hub
+
+import kr.ac.lecture.mobilegame.ScreenSetup
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.window.OnBackInvokedDispatcher
+import kr.ac.lecture.mobilegame.BuildConfig
+import kr.ac.lecture.mobilegame.dp
+import kr.ac.lecture.mobilegame.game.battle.audio.GameAudio
+import kr.ac.lecture.mobilegame.game.battle.audio.Music
+import kr.ac.lecture.mobilegame.game.battle.data.BattleData
+import kr.ac.lecture.mobilegame.game.battle.data.BattleRepository
+import kr.ac.lecture.mobilegame.game.battle.rules.PlayerProgress
+import kr.ac.lecture.mobilegame.game.battle.rules.ProgressRules
+import kr.ac.lecture.mobilegame.game.battle.rules.ProgressStore
+import kr.ac.lecture.mobilegame.game.battle.ui.BattleActivity
+import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
+
+/** 화면이 진행 상황을 읽고 바꿀 때 쓰는 창구입니다. */
+interface HubHost {
+    val activity: Activity
+    val data: BattleData
+    val rules: ProgressRules
+    val progress: PlayerProgress
+
+    /** 바뀐 진행 상황을 저장하고 화면을 다시 그립니다. */
+    fun commit(next: PlayerProgress)
+    fun startStage(stageId: String)
+    /** 출격 화면에서 편성을 바꾸러 갈 때 씁니다. 편성 화면에서 뒤로 가면 출격 화면으로 돌아옵니다. */
+    fun openLineup()
+}
+
+/** 홈에서 들어가는 화면 하나. 진행 상황이 바뀔 때마다 [build]로 내용을 새로 만듭니다. */
+interface HubTab {
+    val title: Int
+    /** 홈 버튼에 붙는 아이콘 그림 이름(res/drawable-nodpi) */
+    val icon: String
+    /** true면 화면 전체를 세로로 스크롤합니다. 스스로 목록을 나눠 스크롤하는 화면은 false입니다. */
+    val scrolls: Boolean get() = true
+    fun build(host: HubHost): View
+}
+
+/**
+ * 홈과 그 아래 화면들 사이의 이동, 진행 상황 읽기·저장을 맡습니다.
+ * 홈 화면 모양은 [HomeScreen], 위 막대는 [HubTopBar], 각 하위 화면은 [HubTab] 구현이 그립니다.
+ * 출격 → 구역·스테이지 고르기 → 편성 확인 후 출격, 이 순서로 전투에 들어갑니다.
+ */
+class HubActivity : Activity(), HubHost {
+    override val activity get() = this
+    override lateinit var data: BattleData
+    override lateinit var rules: ProgressRules
+    override lateinit var progress: PlayerProgress
+    private lateinit var store: ProgressStore
+
+    private val stageTab = StageTab()
+    private val lineupTab = LineupTab()
+    private val tabs = listOf(stageTab, lineupTab, UpgradeTab(), GachaTab())
+    private val home = HomeScreen(this)
+    /** 열려 있는 화면. null이면 홈입니다. */
+    private var current: HubTab? = null
+    /** 편성 화면에서 뒤로 가면 돌아갈 화면(출격 화면에서 왔을 때) */
+    private var returnTo: HubTab? = null
+    private lateinit var root: FrameLayout
+    /**
+     * 지금 보이는 하위 화면과 그 안에서 바뀌는 부분(위 막대·내용)을 담는 칸.
+     * 같은 화면을 다시 그릴 때(강화·편성 변경 등)는 화면 틀·배경·스크롤은 그대로 두고 이 두 칸만 바꿔 깜빡임과 스크롤 튐을 막습니다.
+     */
+    private var shownTab: HubTab? = null
+    private var topSlot: FrameLayout? = null
+    private var bodySlot: FrameLayout? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        data = BattleRepository.data(this)
+        rules = ProgressRules(data)
+        store = ProgressStore(this, rules)
+        progress = store.load()
+        GameAudio.init(this)
+        current = savedInstanceState?.getInt(KEY_SCREEN, -1)?.let { tabs.getOrNull(it) }
+        root = FrameLayout(this).apply { setBackgroundColor(BattleUi.PAPER_DARK) }
+        setContentView(root)
+        ScreenSetup.hideSystemBars(this)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { onBack() }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 전투에서 돌아오면 보상이 저장돼 있으므로 다시 읽습니다.
+        progress = store.load()
+        refresh()
+        GameAudio.music(Music.HOME)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_SCREEN, tabs.indexOf(current))
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) ScreenSetup.hideSystemBars(this)
+    }
+
+    override fun commit(next: PlayerProgress) {
+        progress = next
+        store.save(next)
+        refresh()
+    }
+
+    override fun startStage(stageId: String) = startActivity(BattleActivity.intent(this, stageId))
+
+    override fun openLineup() {
+        returnTo = current
+        show(lineupTab)
+    }
+
+    private fun show(tab: HubTab?) {
+        current = tab
+        refresh()
+    }
+
+    private fun onBack() {
+        when {
+            current == null -> finish()
+            current === lineupTab && returnTo != null -> show(returnTo).also { returnTo = null }
+            else -> show(null)
+        }
+    }
+
+    // API 33 이상은 onCreate에서 등록한 OnBackInvokedCallback이 받고, 이 함수는 그보다 낮은 기기에서만 불립니다.
+    @Deprecated("API 33 미만에서만 불립니다.")
+    @SuppressLint("GestureBackNavigation")
+    override fun onBackPressed() = onBack()
+
+    private fun refresh() {
+        // 홈을 떠나거나 다시 그리면 반복 연출(출격 버튼 맥박)을 멈춥니다. 홈이면 새로 시작합니다.
+        home.stopAnimations()
+        val tab = current
+        val top = topSlot
+        val body = bodySlot
+        if (tab != null && tab === shownTab && top != null && body != null) {
+            top.removeAllViews()
+            top.addView(topBar(tab))
+            body.removeAllViews()
+            body.addView(tab.build(this))
+            return
+        }
+        shownTab = null
+        topSlot = null
+        bodySlot = null
+        root.removeAllViews()
+        val screen = tab?.let(::screenView) ?: homeView()
+        ScreenSetup.applyInsets(screen)
+        root.addView(screen, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    private fun homeView(): View = home.build(
+        topBar = topBar(null),
+        stageTab = stageTab,
+        menuTabs = tabs.drop(1),
+        debugTools = if (BuildConfig.DEBUG_BLOCK) HubDebugTools.build(this, store::reset) else null,
+        open = ::show,
+    )
+
+    override fun onPause() {
+        home.pauseAnimations()
+        GameAudio.pauseMusic()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        home.stopAnimations()
+        super.onDestroy()
+    }
+
+    private fun screenView(tab: HubTab): View {
+        val screen = FrameLayout(this)
+        screen.addView(image("hub_bg").apply { scaleType = ImageView.ScaleType.CENTER_CROP }, FrameLayout.LayoutParams(-1, -1))
+        val column = BattleUi.column(this)
+        val top = FrameLayout(this).apply { addView(topBar(tab)) }
+        column.addView(top, BattleUi.fillWidth())
+        val body = FrameLayout(this).apply { addView(tab.build(this@HubActivity)) }
+        if (tab.scrolls) {
+            body.setPadding(dp(16), dp(10), dp(16), dp(16))
+            column.addView(ScrollView(this).apply { addView(body) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            column.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        screen.addView(column, FrameLayout.LayoutParams(-1, -1))
+        shownTab = tab
+        topSlot = top
+        bodySlot = body
+        return screen
+    }
+
+    private fun topBar(tab: HubTab?): View = HubTopBar.build(this, tab, progress, ::onBack)
+
+    private fun image(name: String) = BattleUi.namedImage(this, name)
+
+    companion object {
+        private const val KEY_SCREEN = "screen"
+    }
+}

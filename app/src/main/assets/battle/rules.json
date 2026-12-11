@@ -1,0 +1,150 @@
+{
+  "_note": "규칙 수치. unitLevel.evolveLevel=1단계→2단계 진화 레벨, 그다음 단계는 그 배수(10→20). 엽전 항아리 levels[i].upgradeCost=다음 단계로 올리는 엽전. capStart=처음에 올릴 수 있는 최대 단계(장승 강화로 늘어남). lineupSize=편성 칸 수(출격 가능한 도깨비 수).",
+  "allyBaseHp": 6000,
+  "lineupSize": 10,
+  "startBuckwheat": 150,
+  "pot": {
+    "capStart": 4,
+    "levels": [
+      {
+        "perSecond": 30,
+        "max": 1000,
+        "upgradeCost": 160
+      },
+      {
+        "perSecond": 40,
+        "max": 1500,
+        "upgradeCost": 240
+      },
+      {
+        "perSecond": 50,
+        "max": 2000,
+        "upgradeCost": 320
+      },
+      {
+        "perSecond": 60,
+        "max": 2500,
+        "upgradeCost": 400
+      },
+      {
+        "perSecond": 70,
+        "max": 3000,
+        "upgradeCost": 480
+      },
+      {
+        "perSecond": 80,
+        "max": 3500,
+        "upgradeCost": 560
+      },
+      {
+        "perSecond": 90,
+        "max": 4000,
+        "upgradeCost": 640
+      },
+      {
+        "perSecond": 100,
+        "max": 4500,
+        "upgradeCost": 0
+      }
+    ]
+  },
+  "shout": {
+    "chargeSeconds": 45,
+    "damage": 300,
+    "range": 700
+  },
+  "unitLevel": {
+    "maxLevel": 20,
+    "growth": 0.2,
+    "evolveLevel": 10,
+    "evolveBonus": 0.5,
+    "costBase": {
+      "COMMON": 200,
+      "EPIC": 400,
+      "RARE": 600,
+      "SUPER_RARE": 800,
+      "ULTRA_SUPER_RARE": 1000
+    },
+    "evolveCostTimes": 15
+  },
+  "baseUpgrades": [
+    {
+      "id": "base_hp",
+      "name": "장승 체력",
+      "maxLevel": 10,
+      "cost": 300,
+      "costStep": 300,
+      "step": 0.1
+    },
+    {
+      "id": "money_rate",
+      "name": "엽전 생산 속도",
+      "maxLevel": 10,
+      "cost": 300,
+      "costStep": 300,
+      "step": 0.05
+    },
+    {
+      "id": "start_money",
+      "name": "시작 엽전",
+      "maxLevel": 10,
+      "cost": 300,
+      "costStep": 300,
+      "step": 100
+    },
+    {
+      "id": "pot_cap",
+      "name": "엽전 항아리 최대 레벨",
+      "maxLevel": 4,
+      "cost": 800,
+      "costStep": 800,
+      "step": 1
+    },
+    {
+      "id": "shout_charge",
+      "name": "호통 충전 속도",
+      "maxLevel": 10,
+      "cost": 300,
+      "costStep": 300,
+      "step": 0.05
+    }
+  ],
+  "gacha": {
+    "cost": 150,
+    "rates": {
+      "EPIC": 0.55,
+      "RARE": 0.25,
+      "SUPER_RARE": 0.15,
+      "ULTRA_SUPER_RARE": 0.05
+    },
+    "duplicateXp": {
+      "EPIC": 1000,
+      "RARE": 2000,
+      "SUPER_RARE": 3500,
+      "ULTRA_SUPER_RARE": 5000
+    }
+  },
+  "difficulty": {
+    "_note": "난이도 기준 공식. i=스테이지 순번(1-1이 0). 저승 문 체력=baseHp×baseHpGrowth^i, 적 체력·공격력=units.json 적 기본값×enemyGrowth^i, 거리=length+lengthStep×i, 경험치=xp×xpGrowth^i, 메밀묵(첫 클리어)=buckwheat+buckwheatPerZone×(구역-1), 보스 판은 bossBuckwheat+bossBuckwheatPerZone×(구역-1). 내 전력(편성 평균 강화 배율)이 예상 전력 1+expectedPowerStep×i 보다 세면 그 비율^follow 만큼 적·저승 문이 강해짐(follow 0=고정, 1=정비례, 비율은 followMin~followMax로 자름). 전장에 동시에 있을 수 있는 적 수=enemyCap+enemyCapPerZone×(구역-1), 꽉 차면 다음 적은 자리가 날 때까지 기다림(보스 등장은 예외). overtimeStart초가 지나면 적 공격력(이미 나온 적 포함)과 새로 나오는 적의 체력이 1분마다 overtimeGrowth씩 늘어나고, 동시 적 수 상한도 1분마다 overtimeCapPerMinute씩 늘어남(버티기·대치만 하는 판 방지).",
+    "baseHp": 3000,
+    "baseHpGrowth": 1.12,
+    "enemyGrowth": 1.04,
+    "length": 1260,
+    "lengthStep": 62,
+    "xp": 300,
+    "xpGrowth": 1.18,
+    "buckwheat": 30,
+    "buckwheatPerZone": 10,
+    "bossBuckwheat": 100,
+    "bossBuckwheatPerZone": 50,
+    "expectedPowerStep": 0.15,
+    "follow": 0.5,
+    "followMin": 0.7,
+    "followMax": 3.0,
+    "enemyCap": 8,
+    "enemyCapPerZone": 1,
+    "overtimeStart": 240,
+    "overtimeGrowth": 1.0,
+    "overtimeCapPerMinute": 4
+  }
+}
