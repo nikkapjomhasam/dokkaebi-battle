@@ -6,7 +6,6 @@ import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
 import android.view.View
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import kr.ac.lecture.mobilegame.R
@@ -22,7 +21,7 @@ interface BattleHudActions {
 }
 
 /**
- * 전장 위에 겹치는 위 · 아래 막대입니다. 위: 일시정지 · 스테이지 이름 · 보스·연장전 알림 · 엽전, 아래: 엽전 항아리 · 소환 버튼 · 장승 호통.
+ * 전장 위에 겹치는 위 · 아래 막대입니다. 위: 일시정지 · 스테이지 이름 · 보스·연장전 알림 · 엽전, 아래: 엽전 항아리 · 소환 버튼([SummonDeckView], 5개씩 두 줄) · 장승 호통.
  * [show]는 지난 값과 달라진 칸만 고칩니다.
  */
 class BattleHud(private val context: Context, stageTitle: String, deck: List<UnitStats>, private val actions: BattleHudActions) {
@@ -67,13 +66,7 @@ class BattleHud(private val context: Context, stageTitle: String, deck: List<Uni
 
     val bottomBar: View = BattleUi.row(context, Gravity.BOTTOM).apply {
         addView(potButton, LinearLayout.LayoutParams(context.dp(90), context.dp(76)))
-        val slotRow = BattleUi.row(context)
-        slots.forEach { slotRow.addView(it, LinearLayout.LayoutParams(context.dp(62), context.dp(70)).apply { setMargins(context.dp(3), 0, context.dp(3), 0) }) }
-        val scroller = HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(slotRow)
-        }
-        addView(BattleUi.row(context, Gravity.CENTER).apply { addView(scroller) }, LinearLayout.LayoutParams(0, -2, 1f))
+        addView(BattleUi.row(context, Gravity.CENTER).apply { addView(SummonDeckView(context, slots), LinearLayout.LayoutParams(context.dp(minOf(slots.size, SummonDeckView.PER_ROW) * SummonDeckView.WIDTH / SummonDeckView.PER_ROW), -2)) }, LinearLayout.LayoutParams(0, -2, 1f))
         addView(shoutButton, LinearLayout.LayoutParams(context.dp(90), context.dp(76)))
     }
 

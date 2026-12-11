@@ -135,6 +135,23 @@ class ProgressRules(val data: BattleData) {
         else -> progress.copy(lineup = progress.lineup + allyId)
     }
 
+    /**
+     * 가진 도깨비를 편성의 index번 칸에 놓습니다.
+     * 이미 편성에 있으면 그 칸의 도깨비와 자리를 바꾸고(빈칸이면 맨 뒤로), 없으면 그 칸에 끼워 넣습니다. 칸이 꽉 찼으면 그 칸의 도깨비와 교체합니다.
+     */
+    fun placeInLineup(progress: PlayerProgress, allyId: String, index: Int): PlayerProgress? {
+        if (allyId !in progress.units || index !in 0 until rules.lineupSize) return null
+        val lineup = progress.lineup.toMutableList()
+        val from = lineup.indexOf(allyId)
+        when {
+            from >= 0 && index < lineup.size -> lineup[from] = lineup[index].also { lineup[index] = allyId }
+            from >= 0 -> lineup.add(lineup.removeAt(from))
+            lineup.size < rules.lineupSize -> lineup.add(index.coerceAtMost(lineup.size), allyId)
+            else -> lineup[index] = allyId
+        }
+        return if (lineup == progress.lineup) null else progress.copy(lineup = lineup)
+    }
+
     /** 첫 스테이지는 늘 열려 있고, 나머지는 바로 앞 스테이지를 깨야 열립니다. */
     fun isStageOpen(progress: PlayerProgress, stageId: String): Boolean {
         val index = data.stages.indexOfFirst { it.id == stageId }

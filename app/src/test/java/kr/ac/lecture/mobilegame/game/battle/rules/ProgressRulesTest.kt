@@ -106,6 +106,24 @@ class ProgressRulesTest {
     }
 
     @Test
+    fun placeInLineupSwapsInsertsAndReplaces() {
+        val all = data.allies.map { it.id }
+        val size = data.rules.lineupSize
+        var progress = rules.newProgress().copy(units = all.associateWith { OwnedUnit() }, lineup = all.take(3))
+        progress = rules.placeInLineup(progress, all[0], 2)!!
+        assertEquals("편성 안에서는 자리를 바꿉니다", listOf(all[2], all[1], all[0]), progress.lineup)
+        progress = rules.placeInLineup(progress, all[5], 1)!!
+        assertEquals("자리가 남으면 그 칸에 끼워 넣습니다", listOf(all[2], all[5], all[1], all[0]), progress.lineup)
+        progress = rules.placeInLineup(progress, all[2], size - 1)!!
+        assertEquals("빈칸에 놓으면 맨 뒤로 갑니다", all[2], progress.lineup.last())
+        val full = progress.copy(lineup = all.take(size))
+        val replaced = rules.placeInLineup(full, all[size], 0)!!
+        assertEquals("꽉 찼으면 그 칸의 도깨비와 교체합니다", listOf(all[size]) + all.subList(1, size), replaced.lineup)
+        assertNull(rules.placeInLineup(full, all[0], 0))
+        assertNull(rules.placeInLineup(full, "none", 0))
+    }
+
+    @Test
     fun lineupLimitsDeckAndKeepsOrder() {
         val size = data.rules.lineupSize
         val all = data.allies.map { it.id }

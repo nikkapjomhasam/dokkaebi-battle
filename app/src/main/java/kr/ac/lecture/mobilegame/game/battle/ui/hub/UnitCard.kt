@@ -65,6 +65,47 @@ internal object UnitCard {
         }
     }
 
+    /**
+     * 카드를 끌어서 옮길 수 있게 합니다. 길게 누르거나 손가락을 움직이면 끌기가 시작되고, 끄는 동안 id가 놓을 곳에 전해집니다.
+     * sidewaysOnly면 옆으로 움직일 때만 시작해, 세로로 스크롤하는 목록 안에서도 스크롤이 됩니다.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility") // 누르기는 그대로 클릭으로 처리됩니다.
+    fun draggable(view: View, id: String, sidewaysOnly: Boolean) {
+        val slop = android.view.ViewConfiguration.get(view.context).scaledTouchSlop
+        fun start(): Boolean = view.startDragAndDrop(null, View.DragShadowBuilder(view), id, 0)
+        var downX = 0f
+        var downY = 0f
+        view.setOnLongClickListener { start() }
+        view.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = kotlin.math.abs(event.x - downX)
+                    val dy = kotlin.math.abs(event.y - downY)
+                    (if (sidewaysOnly) dx > slop && dx > dy else dx > slop || dy > slop) && start()
+                }
+                else -> false
+            }
+        }
+    }
+
+    /** 끌어 온 카드를 받는 곳으로 만듭니다. 위에 올라오면 살짝 커지고, 놓으면 onDrop에 끌어 온 id를 줍니다. */
+    fun dropTarget(view: View, grow: Boolean = true, onDrop: (String) -> Unit) {
+        view.setOnDragListener { target, event ->
+            val id = event.localState as? String ?: return@setOnDragListener false
+            when (event.action) {
+                android.view.DragEvent.ACTION_DRAG_ENTERED -> if (grow) target.animate().scaleX(1.08f).scaleY(1.08f).setDuration(80).start()
+                android.view.DragEvent.ACTION_DRAG_EXITED, android.view.DragEvent.ACTION_DRAG_ENDED -> if (grow) target.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
+                android.view.DragEvent.ACTION_DROP -> onDrop(id)
+            }
+            true
+        }
+    }
+
     fun emptySlot(host: HubHost, number: Int): View {
         val context = host.activity
         return BattleUi.label(context, 22f, Color.argb(120, 255, 230, 190), bold = true, number.toString()).apply {
