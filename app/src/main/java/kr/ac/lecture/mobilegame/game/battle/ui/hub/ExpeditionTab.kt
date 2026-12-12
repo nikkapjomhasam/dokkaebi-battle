@@ -12,6 +12,9 @@ import kr.ac.lecture.mobilegame.dp
 import kr.ac.lecture.mobilegame.game.battle.audio.GameAudio
 import kr.ac.lecture.mobilegame.game.battle.audio.Sfx
 import kr.ac.lecture.mobilegame.game.battle.data.BattleRepository
+import kr.ac.lecture.mobilegame.game.battle.net.ExpeditionServer
+import kr.ac.lecture.mobilegame.game.battle.net.ServerClock
+import kr.ac.lecture.mobilegame.game.battle.rules.Expedition
 import kr.ac.lecture.mobilegame.game.battle.rules.ExpeditionReward
 import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
 import kotlin.random.Random
@@ -19,6 +22,8 @@ import kotlin.random.Random
 /**
  * 토벌. 도깨비를 정해진 수까지 골라 보내 두면 정해진 시간 뒤에 경험치를, 운이 좋으면 메밀묵도 받습니다.
  * 왼쪽 나무판에 토벌대 칸·남은 시간·버튼, 오른쪽에 가진 도깨비 목록. 토벌 중에도 그 도깨비로 전투에 나갈 수 있습니다.
+ * 출발할 때 서버에 닿으면 출발 시각을 서버에 적고 보상도 서버가 시간을 확인한 뒤에 줍니다([ExpeditionServer]).
+ * 서버에 닿지 못한 채 출발한 토벌은 기기 시계로 잽니다.
  */
 class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
     override val title = R.string.hub_tab_expedition
@@ -28,10 +33,20 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
     private val picked = mutableListOf<String>()
     private var poolScrollY = 0
     private val filter = UnitFilter { poolScrollY = 0 }
+    /** 서버 답을 기다리는 중 */
+    private var busy = false
+    /** 서버에 적힌 토벌의 보상을 받으려 했지만 서버에 닿지 못함 */
+    private var offline = false
 
-    override fun onOpen() = filter.reset()
+    override fun onOpen() {
+        filter.reset()
+        offline = false
+    }
 
-    override fun hasNews(host: HubHost) = host.rules.expeditionReady(host.progress, System.currentTimeMillis())
+    override fun hasNews(host: HubHost) = host.progress.expedition?.let { host.rules.expeditionReady(host.progress, clock(it)) } ?: false
+
+    /** 서버에 적힌 토벌은 서버 시간(아직 못 받았으면 기기 시간), 아니면 기기 시간 */
+    private fun clock(sent: Expedition) = (if (sent.onServer) ServerClock.now() else null) ?: System.currentTimeMillis()
 
     override fun build(host: HubHost): View {
         val context = host.activity
@@ -39,7 +54,7 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
         val sent = host.progress.expedition
         picked.retainAll { it in host.progress.units }
         val shown = sent?.units ?: picked
-        val ready = host.rules.expeditionReady(host.progress, System.currentTimeMillis())
+        val ready = sent != null && host.rules.expeditionReady(host.progress, clock(sent))
         val screen = BattleUi.row(context, Gravity.TOP).apply { setPadding(context.dp(12), context.dp(10), context.dp(12), context.dp(10)) }
 
         val board = BattleUi.column(context).apply {
@@ -65,26 +80,20 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
         board.addView(status, BattleUi.fillWidth().apply { topMargin = context.dp(12) })
         val action = when {
             sent == null -> BattleUi.button(context, context.getString(R.string.expedition_start, rule.hours.toInt()), BattleUi.RED, 17f) {
-                host.rules.startExpedition(host.progress, picked.toList(), System.currentTimeMillis())?.let {
-                    picked.clear()
-                    GameAudio.play(Sfx.SUMMON)
-                    host.commit(it)
-                }
-            }.apply { isEnabled = picked.isNotEmpty() }
+                start(host)
+            }.apply { isEnabled = !busy && picked.isNotEmpty() }
             else -> BattleUi.button(context, context.getString(R.string.expedition_collect), BattleUi.RED, 17f) {
-                host.rules.collectExpedition(host.progress, System.currentTimeMillis(), random)?.let { (next, reward) ->
-                    GameAudio.play(Sfx.POT)
-                    host.commit(next)
-                    host.openPopup { close -> rewardPopup(host, reward, close) }
-                }
-            }.apply { isEnabled = ready }
+                collect(host, sent)
+            }.apply { isEnabled = !busy && ready }
         }
         action.gravity = Gravity.CENTER
         board.addView(action, LinearLayout.LayoutParams(-1, -2).apply { setMargins(context.dp(5), context.dp(10), context.dp(5), 0) })
         when {
+            busy -> status.text = context.getString(R.string.expedition_checking)
             sent == null -> status.text = if (picked.isEmpty()) context.getString(R.string.expedition_pick) else context.getString(R.string.expedition_expected, host.rules.expeditionXp(host.progress, picked))
+            offline -> status.text = context.getString(R.string.expedition_offline)
             ready -> status.text = context.getString(R.string.expedition_ready)
-            else -> countDown(host, status, host.rules.expeditionEndsAt(sent))
+            else -> countDown(host, status, sent)
         }
         screen.addView(board, LinearLayout.LayoutParams(0, -1, 1.2f))
 
@@ -130,11 +139,57 @@ class ExpeditionTab(private val random: Random = Random.Default) : HubTab {
 
     private fun levelTag(host: HubHost, id: String) = host.activity.getString(R.string.expedition_level, host.progress.units[id]?.level ?: 1)
 
+    /** 서버에 닿으면 서버가 적은 출발 시각으로, 닿지 못하면 기기 시각으로 출발합니다. */
+    private fun start(host: HubHost) {
+        val ids = picked.toList()
+        busy = true
+        host.commit(host.progress)
+        ExpeditionServer.start(host.activity) { startedAt ->
+            busy = false
+            if (host.activity.isDestroyed) return@start
+            val next = host.rules.startExpedition(host.progress, ids, startedAt ?: System.currentTimeMillis(), onServer = startedAt != null)
+            if (next != null) {
+                picked.clear()
+                GameAudio.play(Sfx.SUMMON)
+            }
+            host.commit(next ?: host.progress)
+        }
+    }
+
+    /**
+     * 서버에 적힌 토벌은 서버가 시간이 다 됐다고 답해야 보상을 받습니다. 아직이면 저장된 출발 시각을 서버 기록으로 맞추고,
+     * 서버에 기록이 없으면 저장된 출발 시각과 서버 시간으로 확인합니다.
+     */
+    private fun collect(host: HubHost, sent: Expedition) {
+        if (!sent.onServer) return reward(host, System.currentTimeMillis())
+        busy = true
+        host.commit(host.progress)
+        ExpeditionServer.collect(host.activity, host.data.rules.expedition.hours) { check ->
+            busy = false
+            if (host.activity.isDestroyed) return@collect
+            offline = check == null
+            when {
+                check == null -> host.commit(host.progress)
+                check.ok -> reward(host, maxOf(check.now, host.rules.expeditionEndsAt(sent)))
+                check.startedAt == null -> reward(host, check.now)
+                else -> ServerClock.sync { host.commit(host.progress.copy(expedition = sent.copy(startedAt = check.startedAt))) }
+            }
+        }
+    }
+
+    private fun reward(host: HubHost, now: Long) {
+        val collected = host.rules.collectExpedition(host.progress, now, random) ?: return host.commit(host.progress)
+        GameAudio.play(Sfx.POT)
+        host.commit(collected.first)
+        host.openPopup { close -> rewardPopup(host, collected.second, close) }
+    }
+
     /** 남은 시간을 1초마다 고쳐 쓰고, 다 되면 화면을 다시 그려 「보상 받기」를 켭니다. 화면에서 떨어지면 멈춥니다. */
-    private fun countDown(host: HubHost, label: TextView, endsAt: Long) {
+    private fun countDown(host: HubHost, label: TextView, sent: Expedition) {
+        val endsAt = host.rules.expeditionEndsAt(sent)
         val tick = object : Runnable {
             override fun run() {
-                val left = endsAt - System.currentTimeMillis()
+                val left = endsAt - clock(sent)
                 if (left <= 0) {
                     if (label.isAttachedToWindow) host.commit(host.progress)
                     return

@@ -9,7 +9,7 @@ import kr.ac.lecture.mobilegame.game.battle.data.BaseUpgradeDef
 import kr.ac.lecture.mobilegame.game.battle.ui.BattleUi
 import kotlin.math.roundToInt
 
-/** 장승 강화: 기지 체력 · 엽전 생산 속도 · 시작 엽전 · 엽전 항아리 최대 레벨 · 호통 충전 속도. 경험치를 씁니다. */
+/** 장승 강화: 기지 체력 · 엽전 생산 속도 · 시작 엽전 · 엽전 항아리 최대 레벨 · 호통 충전 속도 · 호통 거리. 경험치를 씁니다. */
 class BaseTab : HubTab {
     override val title = R.string.hub_tab_base
     override val icon = "icon_tab_base"

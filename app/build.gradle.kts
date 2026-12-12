@@ -4,11 +4,13 @@ plugins {
     id("com.android.application")
 }
 
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use(::load)
+}
+
 // 릴리스 서명: local.properties의 dokkaebi.signing 이 가리키는 파일(저장소 밖)에서 키 정보를 읽습니다. 없으면 서명 없이 빌드됩니다.
 val signingProps = Properties().apply {
-    val local = rootProject.file("local.properties")
-    val path = if (local.exists()) Properties().apply { local.reader(Charsets.UTF_8).use(::load) }.getProperty("dokkaebi.signing") else null
-    path?.let(::file)?.takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use(::load)
+    localProps.getProperty("dokkaebi.signing")?.let(::file)?.takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use(::load)
 }
 
 android {
@@ -30,9 +32,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
 
-        // Kotlin에는 #if 전처리기가 없으므로 빌드 시 생성되는 static final 상수를 사용합니다.
-        buildConfigField("boolean", "SAMPLE_BLOCK", "true")
+        // 점검 도구(홈 화면 왼쪽 위)를 보일지 정합니다. 릴리스 빌드에서는 숨깁니다.
         buildConfigField("boolean", "DEBUG_BLOCK", "true")
+        // 토벌 시간 서버 주소: 보안 때문에 저장소에 올리지 않고 local.properties의 dokkaebi.server에서 읽습니다. 없으면 토벌 시간을 기기 시계로만 잽니다.
+        buildConfigField("String", "SERVER_URL", "\"${localProps.getProperty("dokkaebi.server").orEmpty()}\"")
     }
 
     signingConfigs {
@@ -49,10 +52,8 @@ android {
     buildTypes {
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
-            // Release 빌드에서는 debugPrint()의 분기를 비활성화합니다.
             buildConfigField("boolean", "DEBUG_BLOCK", "false")
             isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -61,8 +62,6 @@ android {
     }
 
     compileOptions {
-        // Gradle 실행 JDK와 앱 코드의 Java 언어/바이트코드 수준은 별개입니다.
-        // Java/Kotlin 코드는 17을 대상으로 컴파일된 뒤 Android Build Tools가 DEX로 변환합니다.
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }

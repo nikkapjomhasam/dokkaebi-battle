@@ -55,6 +55,8 @@
     <string name="expedition_pick">보낼 도깨비를 고르세요</string>
     <string name="expedition_start">토벌 출발 (%1$d시간)</string>
     <string name="expedition_running">토벌 중  %1$s 남음</string>
+    <string name="expedition_checking">서버 확인 중…</string>
+    <string name="expedition_offline">인터넷에 연결해 주세요</string>
     <string name="expedition_ready">토벌을 마치고 돌아왔습니다</string>
     <string name="expedition_collect">보상 받기</string>
     <string name="expedition_away">토벌 중</string>

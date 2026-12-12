@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 전투 그림은 데이터 파일·이름으로 찾아 쓰므로(getIdentifier) 리소스 줄이기에서 빠지지 않게 남깁니다. -->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/unit_*,@drawable/base_*,@drawable/bg_zone*,@drawable/fx_*" />

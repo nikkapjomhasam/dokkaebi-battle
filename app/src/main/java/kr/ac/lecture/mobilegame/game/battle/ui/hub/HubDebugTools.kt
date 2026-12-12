@@ -28,7 +28,7 @@ internal object HubDebugTools {
             }, BattleUi.wrap().apply { leftMargin = dp(6) })
             addView(BattleUi.button(context, getString(R.string.hub_debug_expedition), gray, 10f) {
                 val progress = host.progress
-                progress.expedition?.let { host.commit(progress.copy(expedition = it.copy(startedAt = 0L))) }
+                progress.expedition?.let { host.commit(progress.copy(expedition = it.copy(startedAt = 0L, onServer = false))) }
             }, BattleUi.wrap().apply { leftMargin = dp(6) })
             addView(BattleUi.button(context, getString(R.string.hub_debug_reset), gray, 10f) {
                 resetSaved()

@@ -19,6 +19,7 @@ import kr.ac.lecture.mobilegame.game.battle.audio.GameAudio
 import kr.ac.lecture.mobilegame.game.battle.audio.Music
 import kr.ac.lecture.mobilegame.game.battle.data.BattleData
 import kr.ac.lecture.mobilegame.game.battle.data.BattleRepository
+import kr.ac.lecture.mobilegame.game.battle.net.ServerClock
 import kr.ac.lecture.mobilegame.game.battle.rules.PlayerProgress
 import kr.ac.lecture.mobilegame.game.battle.rules.ProgressRules
 import kr.ac.lecture.mobilegame.game.battle.rules.ProgressStore
@@ -108,6 +109,8 @@ class HubActivity : Activity(), HubHost {
         progress = store.load()
         refresh()
         GameAudio.music(Music.HOME)
+        // 서버에 적힌 토벌은 서버 시간을 받아야 끝났는지 정확히 알 수 있으므로, 받으면 홈의 빨간 점을 다시 그립니다.
+        if (ServerClock.now() == null) ServerClock.sync { ok -> if (ok && !isDestroyed) refresh() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

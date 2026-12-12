@@ -77,6 +77,16 @@ class ProgressRulesTest {
     }
 
     @Test
+    fun shoutRangeUpgradeReachesFarther() {
+        var progress = rules.newProgress().copy(xp = 100_000)
+        val before = rules.setup(progress, "1-1").shout
+        progress = rules.upgradeBase(progress, "shout_range")!!
+        val after = rules.setup(progress, "1-1").shout
+        assertTrue(after.range > before.range)
+        assertEquals(before.chargeSeconds, after.chargeSeconds)
+    }
+
+    @Test
     fun gachaRatesSumToOneAndSkipEmptyGrades() {
         val rates = rules.gachaRates()
         assertEquals(1f, rates.values.sum(), 0.001f)
@@ -219,6 +229,8 @@ class ProgressRulesTest {
         assertNull("이미 나가 있으면 또 보낼 수 없습니다", rules.startExpedition(sent, listOf("kkoma"), start))
         assertNull("시간이 되기 전에는 받을 수 없습니다", rules.collectExpedition(sent, end - 1, Random(1)))
         assertEquals(sent.expedition, PlayerProgress.fromJson(sent.toJson()).expedition)
+        val onServer = rules.startExpedition(progress, listOf("kkoma"), start, onServer = true)!!
+        assertTrue(PlayerProgress.fromJson(onServer.toJson()).expedition!!.onServer)
 
         val (back, reward) = rules.collectExpedition(sent, end, Random(1))!!
         assertEquals(rule.xpPerUnit, reward.xp)

@@ -17,8 +17,8 @@ import kotlin.random.Random
 /** 가진 도깨비 한 종류. form은 0=1단계, 1=2단계, 2=3단계입니다. */
 data class OwnedUnit(val level: Int = 1, val form: Int = 0)
 
-/** 토벌 나간 도깨비들과 떠난 시각(밀리초) */
-data class Expedition(val units: List<String>, val startedAt: Long)
+/** 토벌 나간 도깨비들과 떠난 시각(밀리초). onServer면 출발이 서버에 적혀 있어 startedAt이 서버 시간이고, 아니면 기기 시간입니다. */
+data class Expedition(val units: List<String>, val startedAt: Long, val onServer: Boolean = false)
 
 /**
  * 기기에 저장하는 진행 상황입니다. lineup은 출격할 도깨비 id를 소환 버튼 순서대로 담습니다.
@@ -48,7 +48,7 @@ data class PlayerProgress(
         put("lineup", org.json.JSONArray(lineup))
         put("stats", JSONObject().apply { stats.forEach { (kind, count) -> put(kind, count) } })
         put("missions", JSONObject().apply { missionSteps.forEach { (id, steps) -> put(id, steps) } })
-        expedition?.let { put("expedition", JSONObject().put("units", org.json.JSONArray(it.units)).put("startedAt", it.startedAt)) }
+        expedition?.let { put("expedition", JSONObject().put("units", org.json.JSONArray(it.units)).put("startedAt", it.startedAt).put("onServer", it.onServer)) }
     }.toString()
 
     companion object {
@@ -74,7 +74,7 @@ data class PlayerProgress(
                 missionSteps = missions?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } }.orEmpty(),
                 expedition = expedition?.let { o ->
                     val units = o.getJSONArray("units")
-                    Expedition((0 until units.length()).map { units.getString(it) }, o.getLong("startedAt"))
+                    Expedition((0 until units.length()).map { units.getString(it) }, o.getLong("startedAt"), o.optBoolean("onServer"))
                 },
             )
         }
@@ -198,10 +198,10 @@ class ProgressRules(val data: BattleData) {
     fun expeditionReady(progress: PlayerProgress, now: Long) = progress.expedition?.let { now >= expeditionEndsAt(it) } ?: false
 
     /** 가진 도깨비 1명 이상 slots명 이하를 토벌 보냅니다. 이미 나가 있으면 null */
-    fun startExpedition(progress: PlayerProgress, ids: List<String>, now: Long): PlayerProgress? {
+    fun startExpedition(progress: PlayerProgress, ids: List<String>, now: Long, onServer: Boolean = false): PlayerProgress? {
         val units = ids.distinct()
         if (progress.expedition != null || units.isEmpty() || units.size > rules.expedition.slots || units.any { it !in progress.units }) return null
-        return progress.copy(expedition = Expedition(units, now))
+        return progress.copy(expedition = Expedition(units, now, onServer))
     }
 
     /** 시간이 다 된 토벌의 보상을 받습니다. 아직이면 null */
@@ -321,6 +321,7 @@ class ProgressRules(val data: BattleData) {
     fun startMoney(progress: PlayerProgress) = baseEffect(progress, "start_money").roundToInt()
     fun potCap(progress: PlayerProgress) = (rules.potCapStart + baseEffect(progress, "pot_cap").roundToInt()).coerceIn(1, rules.pot.size)
     fun shoutCharge(progress: PlayerProgress) = rules.shout.chargeSeconds * (1f - baseEffect(progress, "shout_charge")).coerceAtLeast(0.2f)
+    fun shoutRange(progress: PlayerProgress) = rules.shout.range * (1f + baseEffect(progress, "shout_range"))
 
     /** 뽑기 대상(해금 조건이 없는 아군)이 있는 등급만 확률을 갖고, 합이 1이 되게 맞춥니다. */
     fun gachaRates(): Map<Grade, Float> {
@@ -374,7 +375,7 @@ class ProgressRules(val data: BattleData) {
             potCap = potCap(progress),
             moneyRateMultiplier = moneyRateMultiplier(progress),
             startMoney = startMoney(progress),
-            shout = rules.shout.copy(chargeSeconds = shoutCharge(progress)),
+            shout = rules.shout.copy(chargeSeconds = shoutCharge(progress), range = shoutRange(progress)),
             enemyCap = rules.difficulty.enemyCap + rules.difficulty.enemyCapPerZone * data.zones.indexOfFirst { it.id == stage.zoneId },
             overtimeStart = rules.difficulty.overtimeStart,
             overtimeGrowth = rules.difficulty.overtimeGrowth,

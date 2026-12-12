@@ -107,6 +107,14 @@
       "cost": 300,
       "costStep": 300,
       "step": 0.05
+    },
+    {
+      "id": "shout_range",
+      "name": "호통 거리",
+      "maxLevel": 10,
+      "cost": 300,
+      "costStep": 300,
+      "step": 0.05
     }
   ],
   "gacha": {
